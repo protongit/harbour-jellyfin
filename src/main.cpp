@@ -12,6 +12,7 @@ struct ScreenshotState
     QString stage = QStringLiteral("home");
     bool homeGrabbed = false;
     bool libraryGrabbed = false;
+    bool itemDone = false;
     int elapsed = 0;
 };
 
@@ -21,12 +22,37 @@ QObject *findPage(QQuickView *view, const QString &objectName)
     return root ? root->findChild<QObject *>(objectName) : nullptr;
 }
 
+// Headless runtime evidence: print every text and view count of a page.
+void dumpTree(QObject *page, const QString &tag)
+{
+    QTextStream out(stdout);
+    out << "UIDUMP " << tag << "\n";
+    if (!page) {
+        out << "  (page missing)\n";
+        return;
+    }
+    const QList<QObject *> children = page->findChildren<QObject *>();
+    for (QObject *o : children) {
+        const QString cn = QString::fromLatin1(o->metaObject()->className());
+        if (cn.contains(QLatin1String("Text")) || cn.contains(QLatin1String("Label"))) {
+            const QString text = o->property("text").toString();
+            if (!text.isEmpty())
+                out << "  text: " << text.left(70).replace(QLatin1Char('\n'), QLatin1Char(' ')) << "\n";
+        }
+        const QVariant count = o->property("count");
+        if (count.isValid() && (cn.contains(QLatin1String("View")) || cn.contains(QLatin1String("Repeater"))))
+            out << "  count[" << cn << "]: " << count.toInt() << "\n";
+    }
+    out.flush();
+}
+
 int pageIntProperty(QObject *page, const char *method)
 {
-    int value = 0;
-    if (page)
-        QMetaObject::invokeMethod(page, method, Q_RETURN_ARG(int, value));
-    return value;
+    // QML functions are meta-methods returning QVariant, not int.
+    QVariant value;
+    if (page && QMetaObject::invokeMethod(page, method, Q_RETURN_ARG(QVariant, value)))
+        return value.toInt();
+    return 0;
 }
 
 } // namespace
@@ -38,6 +64,7 @@ int main(int argc, char *argv[])
 
     bool qmlCheck = false;
     bool demo = false;
+    bool uiDump = false;
     QString screenshotPath;
     QString screenshot2Path;
     for (int i = 1; i < argc; ++i) {
@@ -55,6 +82,8 @@ int main(int argc, char *argv[])
             qmlCheck = true;
         } else if (argument == QStringLiteral("--demo")) {
             demo = true;
+        } else if (argument == QStringLiteral("--uidump")) {
+            uiDump = true;
         } else if (argument.startsWith(QStringLiteral("--screenshot="))) {
             screenshotPath = argument.mid(QStringLiteral("--screenshot=").size());
         } else if (argument.startsWith(QStringLiteral("--screenshot2="))) {
@@ -98,12 +127,29 @@ int main(int argc, char *argv[])
         return ok ? 0 : 1;
     }
 
-    if (!screenshotPath.isEmpty() && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
-        qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
+    const bool headless = !screenshotPath.isEmpty() || uiDump;
+
+    if (headless) {
+        // --uidump only instantiates QML (no GL needed): minimal platform.
+        // --screenshot needs a real GL context (device, or minimalegl+mesa).
+        if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
+            qputenv("QT_QPA_PLATFORM", uiDump ? QByteArrayLiteral("minimal")
+                                              : QByteArrayLiteral("minimalegl"));
+        qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &, const QString &msg) {
+            QTextStream(stderr) << "QT[" << type << "]: " << msg << "\n";
+        });
+    }
 
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->setResizeMode(QQuickView::SizeRootObjectToView);
+
+    if (headless) {
+        // SailfishApp routes Qt messages to the journal; make them visible.
+        qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &, const QString &msg) {
+            QTextStream(stderr) << "QT[" << type << "]: " << msg << "\n";
+        });
+    }
 
     JellyfinClient client;
     client.setEngine(view->engine());
@@ -116,10 +162,12 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (!screenshotPath.isEmpty()) {
+    if (headless) {
         view->resize(540, 960);
-        view->showFullScreen();
-        view->requestActivate();
+        if (!uiDump) {
+            view->showFullScreen();
+            view->requestActivate();
+        }
 
         if (demo) {
             QTimer::singleShot(800, [&client]() {
@@ -127,6 +175,9 @@ int main(int argc, char *argv[])
                              QStringLiteral("demo"), QString());
             });
         }
+        QObject::connect(&client, &JellyfinClient::loginFailed, [](const QString &message) {
+            QTextStream(stderr) << "HEADLESS: login failed: " << message << "\n";
+        });
 
         QSharedPointer<ScreenshotState> state(new ScreenshotState);
         QTimer *poll = new QTimer(view.data());
@@ -134,42 +185,72 @@ int main(int argc, char *argv[])
         QObject::connect(poll, &QTimer::timeout, [&]() {
             state->elapsed += 500;
             if (state->elapsed > 45000) {
-                QTextStream(stderr) << "Screenshot timeout (stage " << state->stage << ")\n";
+                QTextStream(stderr) << "Headless timeout (stage " << state->stage << ")\n";
                 app->exit(1);
                 return;
             }
             if (state->stage == QStringLiteral("home")) {
                 QObject *page = findPage(view.data(), QStringLiteral("home"));
-                if (pageIntProperty(page, "readyCount") > 0 && !state->homeGrabbed) {
-                    state->homeGrabbed = true;
-                    QTimer::singleShot(1500, [&]() {
-                        const QImage image = view->grabWindow();
-                        const bool saved = !image.isNull() && image.save(screenshotPath);
-                        QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
-                                            << screenshotPath << "\n";
-                        if (!saved) {
-                            app->exit(1);
-                            return;
+                if (pageIntProperty(page, "readyCount") > 0) {
+                    if (uiDump) {
+                        if (!state->homeGrabbed) {
+                            state->homeGrabbed = true;
+                            dumpTree(page, QStringLiteral("home"));
                         }
-                        if (screenshot2Path.isEmpty()) {
-                            app->exit(0);
-                            return;
-                        }
+                        // Retry until the push lands outside a page transition.
                         QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
-                        state->stage = QStringLiteral("library");
-                    });
+                        if (findPage(view.data(), QStringLiteral("library")))
+                            state->stage = QStringLiteral("library");
+                    } else if (!state->homeGrabbed) {
+                        state->homeGrabbed = true;
+                        QTimer::singleShot(1500, [&]() {
+                            const QImage image = view->grabWindow();
+                            const bool saved = !image.isNull() && image.save(screenshotPath);
+                            QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
+                                                << screenshotPath << "\n";
+                            if (!saved) {
+                                app->exit(1);
+                                return;
+                            }
+                            if (screenshot2Path.isEmpty()) {
+                                app->exit(0);
+                                return;
+                            }
+                            QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
+                            state->stage = QStringLiteral("library");
+                        });
+                    }
                 }
             } else if (state->stage == QStringLiteral("library")) {
                 QObject *page = findPage(view.data(), QStringLiteral("library"));
-                if (pageIntProperty(page, "loadedCount") > 0 && !state->libraryGrabbed) {
-                    state->libraryGrabbed = true;
-                    QTimer::singleShot(2000, [&]() {
-                        const QImage image = view->grabWindow();
-                        const bool saved = !image.isNull() && image.save(screenshot2Path);
-                        QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
-                                            << screenshot2Path << "\n";
-                        app->exit(saved ? 0 : 1);
-                    });
+                if (pageIntProperty(page, "loadedCount") > 0) {
+                    if (uiDump) {
+                        if (!state->libraryGrabbed) {
+                            state->libraryGrabbed = true;
+                            dumpTree(page, QStringLiteral("library"));
+                        }
+                        QMetaObject::invokeMethod(page, "openFirstItem");
+                        if (findPage(view.data(), QStringLiteral("item")))
+                            state->stage = QStringLiteral("item");
+                    } else if (!state->libraryGrabbed) {
+                        state->libraryGrabbed = true;
+                        QTimer::singleShot(2000, [&]() {
+                            const QImage image = view->grabWindow();
+                            const bool saved = !image.isNull() && image.save(screenshot2Path);
+                            QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
+                                                << screenshot2Path << "\n";
+                            app->exit(saved ? 0 : 1);
+                        });
+                    }
+                }
+            } else if (state->stage == QStringLiteral("item")) {
+                QObject *page = findPage(view.data(), QStringLiteral("item"));
+                const QString name = page ? page->property("item").toMap().value(QStringLiteral("Name")).toString() : QString();
+                if (page && !page->property("loading").toBool() && !name.isEmpty() && !state->itemDone) {
+                    state->itemDone = true;
+                    dumpTree(page, QStringLiteral("item"));
+                    QTextStream(stdout) << "UIDUMP PASSED\n";
+                    app->exit(0);
                 }
             }
         });

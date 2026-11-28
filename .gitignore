@@ -4,5 +4,6 @@ Makefile
 harbour-jellyfin
 RPMS/
 .sfdk/
+.run/
 documentation.list
 *.tar.bz2

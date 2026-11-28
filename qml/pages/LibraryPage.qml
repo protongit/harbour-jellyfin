@@ -18,6 +18,13 @@ Page {
         return itemsModel.count
     }
 
+    function openFirstItem() {
+        if (pageStack.currentPage !== page)
+            return
+        if (itemsModel.count > 0)
+            pageStack.push(Qt.resolvedUrl("ItemPage.qml"), { itemId: itemsModel.get(0).item.Id })
+    }
+
     function itemTypes() {
         switch (collectionType) {
         case "movies": return "Movie"

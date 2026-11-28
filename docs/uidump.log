@@ -1,0 +1,27 @@
+UIDUMP home
+  text: Stable Demo
+  text: X
+  text: Continue watching
+  count[QQuickListView]: 4
+  text: Libraries
+  count[QQuickRepeater]: 4
+UIDUMP library
+  count[SilicaGridView_QMLTYPE_92_QML_94]: 1
+  text: Shows
+  text: X
+  text: Load more
+UIDUMP item
+  text: Pioneer One
+  text: X
+  text: P
+  text: 2010 · 35 min
+  text: Sci-Fi & Fantasy · War & Politics · Drama
+  text: ✓ Watched
+  text: Play
+  text: Resume
+  text: Play album
+  text: Pioneer One is a 2010 American web series produced by Josh Bernhard an
+  text: Seasons
+  count[QQuickRepeater]: 0
+UIDUMP PASSED
+EXIT=0

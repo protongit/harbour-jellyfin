@@ -44,7 +44,7 @@ ssh -t defaultuser@<device> 'devel-su pkcon install-local -y /home/defaultuser/h
 
 ## Testing
 
-Headless checks (run inside the SDK build engine):
+Headless checks (run inside the SDK build engine, `sfdk build-shell`):
 
 ```bash
 # QML syntax/import check of every page and component
@@ -53,9 +53,21 @@ harbour-jellyfin --qmlcheck
 # Live API check against a server
 harbour-jellyfin --selftest https://demo.jellyfin.org/stable demo ""
 
-# Offscreen screenshots with real data (demo server)
+# Runtime UI check: logs in, navigates home -> library -> item detail and
+# dumps the live object tree (texts, model counts). No GL needed.
+harbour-jellyfin --demo --uidump
+```
+
+Pixel screenshots need a real GL context, i.e. the device (or an EGL
+capable headless setup):
+
+```bash
 harbour-jellyfin --demo --screenshot=/tmp/home.png --screenshot2=/tmp/library.png
 ```
+
+When running the binary outside the installed tree, recreate the layout
+`<dir>/bin/harbour-jellyfin` + `<dir>/share/harbour-jellyfin/qml/` so
+`SailfishApp::pathTo()` resolves the QML sources.
 
 ## Privacy
 
