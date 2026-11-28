@@ -8,6 +8,7 @@ Page {
 
     property var views: []
     property var resumeItems: []
+    property var latestItems: []
     property bool loading: false
 
     function readyCount() {
@@ -26,6 +27,13 @@ Page {
                function(error, data) {
             if (!error)
                 resumeItems = data.Items || []
+        })
+        // /Items/Latest returns a bare JSON array, not an {Items: [...]} object.
+        jf.get("/Users/" + jf.userId + "/Items/Latest",
+               { Limit: 16, Fields: "PrimaryImageAspectRatio,SeriesName,ProductionYear" },
+               function(error, data) {
+            if (!error)
+                latestItems = data || []
         })
     }
 
@@ -134,6 +142,61 @@ Page {
                             font.pixelSize: Theme.fontSizeExtraSmall
                             truncationMode: TruncationMode.Fade
                             color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                        }
+                    }
+
+                    onClicked: pageStack.push(Qt.resolvedUrl("ItemPage.qml"), { itemId: modelData.Id })
+                }
+            }
+
+            SectionHeader {
+                text: qsTr("Recently added")
+                visible: latestRow.count > 0
+            }
+
+            ListView {
+                id: latestRow
+                width: parent.width
+                height: count > 0 ? Math.round(Theme.itemSizeExtraLarge * 2.1) : 0
+                visible: count > 0
+                orientation: ListView.Horizontal
+                spacing: Theme.paddingMedium
+                clip: true
+                model: latestItems
+
+                delegate: BackgroundItem {
+                    width: Math.round(Theme.itemSizeExtraLarge * 1.5)
+                    height: latestRow.height
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.paddingMedium
+                        anchors.rightMargin: Theme.paddingMedium
+                        spacing: Theme.paddingSmall
+
+                        PosterImage {
+                            width: parent.width
+                            height: Math.round(Theme.itemSizeExtraLarge * 1.2)
+                            sourceUrl: jf.imageUrl(modelData.Id, "Primary", 320,
+                                                   (modelData.ImageTags && modelData.ImageTags.Primary) || "")
+                            fallbackText: modelData.Name ? modelData.Name.charAt(0) : "?"
+                        }
+
+                        Label {
+                            width: parent.width
+                            text: page.resumeTitle(modelData)
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            truncationMode: TruncationMode.Fade
+                            color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                        }
+
+                        Label {
+                            width: parent.width
+                            visible: (modelData.ProductionYear || 0) > 0
+                            text: modelData.ProductionYear || ""
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.secondaryColor
+                            truncationMode: TruncationMode.Fade
                         }
                     }
 

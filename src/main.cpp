@@ -13,6 +13,7 @@ struct ScreenshotState
     bool homeGrabbed = false;
     bool libraryGrabbed = false;
     bool itemDone = false;
+    bool playerDone = false;
     int elapsed = 0;
 };
 
@@ -249,6 +250,28 @@ int main(int argc, char *argv[])
                 if (page && !page->property("loading").toBool() && !name.isEmpty() && !state->itemDone) {
                     state->itemDone = true;
                     dumpTree(page, QStringLiteral("item"));
+                    if (uiDump) {
+                        QMetaObject::invokeMethod(page, "play", Q_ARG(QVariant, false));
+                        state->stage = QStringLiteral("player");
+                    } else {
+                        QTextStream(stdout) << "UIDUMP PASSED\n";
+                        app->exit(0);
+                    }
+                }
+            } else if (state->stage == QStringLiteral("player")) {
+                QObject *page = findPage(view.data(), QStringLiteral("player"));
+                if (page && !state->playerDone) {
+                    state->playerDone = true;
+                    const bool before = page->property("fullScreen").toBool();
+                    const int orientBefore = page->property("allowedOrientations").toInt();
+                    QMetaObject::invokeMethod(page, "toggleFullScreen");
+                    const bool after = page->property("fullScreen").toBool();
+                    const int orientAfter = page->property("allowedOrientations").toInt();
+                    QMetaObject::invokeMethod(page, "toggleFullScreen");
+                    const bool exited = page->property("fullScreen").toBool();
+                    QTextStream(stdout) << "FULLSCREEN before=" << before << " orient=" << orientBefore
+                                        << " after=" << after << " orient=" << orientAfter
+                                        << " exited=" << exited << "\n";
                     QTextStream(stdout) << "UIDUMP PASSED\n";
                     app->exit(0);
                 }

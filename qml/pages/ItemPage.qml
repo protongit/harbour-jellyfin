@@ -84,6 +84,8 @@ Page {
     }
 
     function play(resume) {
+        if (pageStack.currentPage !== page)
+            return
         var position = resume ? playbackPosition() : 0
         if ((item.Type || "") === "Audio") {
             pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"), {

@@ -19,7 +19,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.1.0");
+const QString kClientVersion = QStringLiteral("0.2.0");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -43,6 +43,11 @@ JellyfinClient::JellyfinClient(QObject *parent)
         settings.setValue(QStringLiteral("deviceId"), m_deviceId);
     }
     m_transcode = settings.value(QStringLiteral("transcode"), false).toBool();
+}
+
+QString JellyfinClient::version() const
+{
+    return kClientVersion;
 }
 
 void JellyfinClient::setTranscode(bool value)

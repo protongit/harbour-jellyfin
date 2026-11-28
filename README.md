@@ -10,10 +10,13 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 - Browse libraries: movies, shows (series → seasons → episodes), music
   (artists → albums → tracks), playlists and collections, with poster art.
 - "Continue watching" row with playback progress.
+- "Recently added" row with the latest items across all libraries.
 - Item details: overview, year, runtime, genres, watched state.
 - Video playback with seek bar, play/pause, resume position and display
   blanking prevention; optional forced H.264/AAC transcoding for formats the
   device cannot decode directly.
+- Full screen video mode: landscape lock with all controls hidden; tap the
+  video to bring the controls back.
 - Audio playback (universal stream, AAC/MP3) with album art.
 - Playback progress reported back to the server (resume points stay in sync).
 - Mark items watched / unwatched.

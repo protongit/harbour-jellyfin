@@ -23,6 +23,7 @@ class JellyfinClient : public QObject
     Q_PROPERTY(bool ready READ ready NOTIFY sessionChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
+    Q_PROPERTY(QString version READ version CONSTANT)
 
 public:
     explicit JellyfinClient(QObject *parent = nullptr);
@@ -36,6 +37,7 @@ public:
     bool busy() const { return m_busy; }
     bool transcode() const { return m_transcode; }
     void setTranscode(bool value);
+    QString version() const;
 
     void setEngine(QJSEngine *engine) { m_engine = engine; }
 

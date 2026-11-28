@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Home: new "Recently added" row (server-wide latest items, poster art).
+- Video player: full screen mode (landscape lock, all chrome hidden,
+  tap to bring controls back, exit from the top bar).
+- Settings shows the app version reported by the backend.
+
 ## 0.1.0
 
 - Initial release.

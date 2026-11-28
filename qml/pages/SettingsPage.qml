@@ -39,7 +39,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                text: qsTr("Jellyfin for Sailfish %1").arg("0.1.0")
+                text: qsTr("Jellyfin for Sailfish %1").arg(jf.version)
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
                 horizontalAlignment: Text.AlignHCenter

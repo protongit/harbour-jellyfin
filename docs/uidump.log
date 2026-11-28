@@ -2,7 +2,9 @@ UIDUMP home
   text: Stable Demo
   text: X
   text: Continue watching
-  count[QQuickListView]: 4
+  count[QQuickListView]: 3
+  text: Recently added
+  count[QQuickListView]: 3
   text: Libraries
   count[QQuickRepeater]: 4
 UIDUMP library
@@ -22,6 +24,7 @@ UIDUMP item
   text: Play album
   text: Pioneer One is a 2010 American web series produced by Josh Bernhard an
   text: Seasons
-  count[QQuickRepeater]: 0
+  count[QQuickRepeater]: 1
+FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
 UIDUMP PASSED
 EXIT=0

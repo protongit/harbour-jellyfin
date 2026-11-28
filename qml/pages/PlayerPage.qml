@@ -5,7 +5,7 @@ import QtMultimedia 5.6
 Page {
     id: page
     objectName: "player"
-    allowedOrientations: Orientation.All
+    allowedOrientations: fullScreen ? Orientation.Landscape : Orientation.All
 
     property string itemId: ""
     property string mediaSourceId: ""
@@ -14,6 +14,7 @@ Page {
     property bool controlsVisible: true
     property bool reportedStart: false
     property bool didSeek: false
+    property bool fullScreen: false
     property string errorText: ""
 
     function formatTime(ms) {
@@ -33,6 +34,15 @@ Page {
         else
             mp.play()
         controlsTimer.restart()
+    }
+
+    // Full screen: landscape lock + all chrome hidden. Tap to bring the
+    // controls back (and leave full screen from the top bar button).
+    function toggleFullScreen() {
+        fullScreen = !fullScreen
+        controlsVisible = !fullScreen
+        if (!fullScreen)
+            controlsTimer.restart()
     }
 
     function stopAndReport() {
@@ -150,17 +160,25 @@ Page {
             spacing: Theme.paddingMedium
 
             IconButton {
+                id: backButton
                 icon.source: "image://theme/icon-m-back"
                 onClicked: pageStack.pop()
             }
 
             Label {
-                width: parent.width - Theme.itemSizeSmall - parent.spacing
+                width: parent.width - backButton.width - fullScreenButton.width - 2 * parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.name
                 truncationMode: TruncationMode.Fade
                 font.pixelSize: Theme.fontSizeMedium
                 color: "white"
+            }
+
+            Button {
+                id: fullScreenButton
+                anchors.verticalCenter: parent.verticalCenter
+                text: page.fullScreen ? qsTr("Exit full screen") : qsTr("Full screen")
+                onClicked: page.toggleFullScreen()
             }
         }
     }
