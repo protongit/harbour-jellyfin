@@ -1,0 +1,8 @@
+*.o
+moc_*
+Makefile
+harbour-jellyfin
+RPMS/
+.sfdk/
+documentation.list
+*.tar.bz2

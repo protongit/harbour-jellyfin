@@ -1,0 +1,68 @@
+# Jellyfin for Sailfish OS
+
+Native [Jellyfin](https://jellyfin.org) media server client for Sailfish OS,
+built with Qt 5.6 / QML and the Silica UI toolkit.
+
+## Features
+
+- Sign in to any Jellyfin server (username + password); the session token is
+  stored locally and restored on launch.
+- Browse libraries: movies, shows (series → seasons → episodes), music
+  (artists → albums → tracks), playlists and collections, with poster art.
+- "Continue watching" row with playback progress.
+- Item details: overview, year, runtime, genres, watched state.
+- Video playback with seek bar, play/pause, resume position and display
+  blanking prevention; optional forced H.264/AAC transcoding for formats the
+  device cannot decode directly.
+- Audio playback (universal stream, AAC/MP3) with album art.
+- Playback progress reported back to the server (resume points stay in sync).
+- Mark items watched / unwatched.
+- Search across the whole catalogue.
+- Silica cover card, pull-down menus, dark theme.
+
+## Requirements
+
+- Sailfish OS 4.x / 5.x (built against the 5.1 SDK, aarch64).
+- A reachable Jellyfin server (10.x or newer).
+
+## Build
+
+```bash
+cd ~/Proyectos/SailfishOS/harbour-jellyfin
+DOCKER_HOST=unix:///var/run/docker.sock ~/SailfishOS/bin/sfdk \
+  -c target=SailfishOS-5.1.0.11-aarch64 build
+```
+
+The RPM lands in `RPMS/`.
+
+## Install on the device
+
+```bash
+scp RPMS/harbour-jellyfin-*.aarch64.rpm defaultuser@<device>:/home/defaultuser/
+ssh -t defaultuser@<device> 'devel-su pkcon install-local -y /home/defaultuser/harbour-jellyfin-*.rpm'
+```
+
+## Testing
+
+Headless checks (run inside the SDK build engine):
+
+```bash
+# QML syntax/import check of every page and component
+harbour-jellyfin --qmlcheck
+
+# Live API check against a server
+harbour-jellyfin --selftest https://demo.jellyfin.org/stable demo ""
+
+# Offscreen screenshots with real data (demo server)
+harbour-jellyfin --demo --screenshot=/tmp/home.png --screenshot2=/tmp/library.png
+```
+
+## Privacy
+
+The app talks only to the Jellyfin server you configure. The access token is
+kept in the app's private data directory (`~/.local/share/org.hensip/harbour-jellyfin/`
+inside the sandbox). No analytics, no third-party services.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

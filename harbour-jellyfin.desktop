@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-jellyfin
+Exec=harbour-jellyfin
+Name=Jellyfin
+Comment=Browse and play media from your Jellyfin server
+Categories=AudioVideo;Player;
+
+[X-Sailjail]
+OrganizationName=org.hensip
+ApplicationName=harbour-jellyfin
+Permissions=Internet;

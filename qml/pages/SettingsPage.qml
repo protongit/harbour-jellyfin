@@ -1,0 +1,53 @@
+import QtQuick 2.2
+import Sailfish.Silica 1.0
+
+Page {
+    id: page
+    objectName: "settings"
+
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: column.height + Theme.paddingLarge
+
+        Column {
+            id: column
+            width: parent.width
+            spacing: Theme.paddingMedium
+
+            PageHeader { title: qsTr("Settings") }
+
+            DetailItem { label: qsTr("Server"); value: jf.serverUrl }
+            DetailItem { label: qsTr("Server name"); value: jf.serverName.length > 0 ? jf.serverName : qsTr("Unknown") }
+            DetailItem { label: qsTr("Server version"); value: jf.serverVersion.length > 0 ? jf.serverVersion : qsTr("Unknown") }
+            DetailItem { label: qsTr("User"); value: jf.username }
+
+            TextSwitch {
+                text: qsTr("Force transcoding")
+                description: qsTr("Stream video as H.264/AAC MP4. Enable this if direct playback fails or the format is not supported by the device.")
+                checked: jf.transcode
+                onClicked: jf.transcode = checked
+            }
+
+            SectionHeader { text: qsTr("Session") }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Sign out")
+                onClicked: remorse.execute(page, qsTr("Signing out"), function() { jf.logout() }, 3000)
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                text: qsTr("Jellyfin for Sailfish %1").arg("0.1.0")
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeExtraSmall
+                horizontalAlignment: Text.AlignHCenter
+            }
+        }
+
+        VerticalScrollDecorator {}
+    }
+
+    RemorseItem { id: remorse }
+}
