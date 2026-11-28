@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Native on-device screenshots in the README (home, library, player with
+  the bottom-bar full screen icon, audio now-playing).
+- Capture modes: `--audio-shot=` and `--screenshot4=`; more tolerant grab
+  retries for headless captures.
+
 ## 0.3.0
 
 - Global audio session in the C++ backend: music keeps playing when the
