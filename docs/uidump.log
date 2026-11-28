@@ -1,30 +1,63 @@
+QT[0]: Using Wayland-EGL
+library "libselinux.so" not found
+Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'
+[1527098.256435] (harbour-jellyfi) [MEMPROF] Memory instrumentation via debugfs enabled
+QT[1]: QConnmanEngine: Unable to translate the bearer type of the unknown connection type: "bluetooth"
 UIDUMP home
   text: Stable Demo
   text: X
   text: Continue watching
-  count[QQuickListView]: 3
+  count[QQuickListView]: 1
   text: Recently added
-  count[QQuickListView]: 3
+  count[QQuickListView]: 11
   text: Libraries
   count[QQuickRepeater]: 4
+LIB-FAIL page=0x569273a580 count=0
 UIDUMP library
-  count[SilicaGridView_QMLTYPE_92_QML_94]: 1
-  text: Shows
+  count[SilicaGridView_QMLTYPE_92_QML_94]: 11
+  text: Movies
   text: X
   text: Load more
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/components/PosterImage.qml:25:5: QML Image: Error transferring https://demo.jellyfin.org/stable/Items/9f4119bdf8257b3f75141745432d0171/Images/Primary?maxWidth=320&quality=90&api_key=02138390bc004bddbf8e5b3fff98c369 - server replied: Not found
 UIDUMP item
-  text: Pioneer One
+  text: The Boy in the Plastic Bubble
   text: X
-  text: P
-  text: 2010 · 35 min
-  text: Sci-Fi & Fantasy · War & Politics · Drama
+  text: T
+  text: 1976 · 1 h 33 min
+  text: TV Movie · Drama
   text: ✓ Watched
   text: Play
   text: Resume
   text: Play album
-  text: Pioneer One is a 2010 American web series produced by Josh Bernhard an
-  text: Seasons
-  count[QQuickRepeater]: 1
+  text: Tod Lubitch is born with a deficient immune system. As such, he must s
+  text: Contents
+  count[QQuickRepeater]: 0
+library "libandroidicu.so" needed or dlopened by "/usr/libexec/droid-hybris/system/lib64/libmedia.so" is not accessible for the namespace "(default)"
 FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
+QT[0]: GST_MESSAGE_STREAM_COLLECTION
+AUDIO playing pos=329 title=Bend
+QT[0]: GST_MESSAGE_STREAM_COLLECTION
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.020: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+library "libcom.android.media.swcodec.apexcodecs.so" not found
+library "/vendor/lib64/hw/mt6858/mapper.mediatek.so" needed or dlopened by "(unknown)" is not accessible for the namespace "(default)"
+library "/vendor/lib64/hw/mt6858/mapper.mediatek.so" ("/vendor/lib64/hw/mt6858/mapper.mediatek.so") needed or dlopened by "(unknown)" is not accessible for the namespace: [name="(default)", ld_library_paths="/usr/libexec/droid-hybris/system/lib64:/system/lib64:/vendor/lib64", default_library_paths="/system/lib64:/system_ext/lib64", permitted_paths="/system/lib64/drm:/system/lib64/extractors:/system/lib64/hw:/system_ext/lib64:/usr/libexec/droid-hybris/system/lib64:/system/framework:/system/app:/system/priv-app:/system_ext/framework:/system_ext/app:/system_ext/priv-app:/vendor/framework:/vendor/app:/vendor/priv-app:/system/vendor/framework:/system/vendor/app:/system/vendor/priv-app:/odm/framework:/odm/app:/odm/priv-app:/oem/app:/product/framework:/product/app:/product/priv-app:/data:/mnt/expand:/apex/com.android.runtime/lib64/bionic:/system/lib64/bootstrap"]
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.142: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.144: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.145: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.145: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.146: gst_pad_probe_info_get_buffer: assertion 'info->type & GST_PAD_PROBE_TYPE_BUFFER' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.146: gst_pad_probe_info_get_event: assertion 'info->type & (GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM | GST_PAD_PROBE_TYPE_EVENT_UPSTREAM)' failed
+
+(harbour-jellyfin:29500): GStreamer-CRITICAL **: 12:02:41.148: gst_pad_probe_info_get_event: assertion 'info->type & (GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM | GST_PAD_PROBE_TYPE_EVENT_UPSTREAM)' failed
+AUDIO paused=125 active_after_stop=0
 UIDUMP PASSED
-EXIT=0
+library "/system_ext/lib64/libmbrainSDK.so" not found
+[1527111.148200] (harbour-jellyfi) EGL: eglp_unload_callback <unknown>
+==>[WARN] EGLDisplay (0x56920fffd0) was not properly terminated by the application before unloading the driver.

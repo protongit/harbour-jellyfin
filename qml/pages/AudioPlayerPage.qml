@@ -1,24 +1,15 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
-import QtMultimedia 5.6
 import "../components"
 
+// View onto the global audio session (jf.audio*): playback continues when
+// this page is closed or the app is covered.
 Page {
     id: page
     objectName: "audioPlayer"
-    // Native Sailfish look: transparent so lipstick paints the ambience.
-    // Solid only for headless screenshot captures (solidBackground context prop).
-    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
     allowedOrientations: Orientation.All
+    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
 
-    property string itemId: ""
-    property string mediaSourceId: ""
-    property string name: ""
-    property string subtitle: ""
-    property string albumId: ""
-    property real startPositionTicks: 0
-    property bool reportedStart: false
-    property bool didSeek: false
     property string errorText: ""
 
     function formatTime(ms) {
@@ -30,57 +21,10 @@ Page {
         return minutes + ":" + (secs < 10 ? "0" : "") + secs
     }
 
-    function togglePlay() {
-        if (mp.playbackState === MediaPlayer.PlayingState)
-            mp.pause()
-        else
-            mp.play()
-    }
-
-    function stopAndReport() {
-        if (reportedStart)
-            jf.reportStopped(itemId, mediaSourceId, Math.round(mp.position) * 10000)
-        reportedStart = false
-        mp.stop()
-    }
-
-    onStatusChanged: {
-        if (status === PageStatus.Deactivating)
-            stopAndReport()
-    }
-
-    MediaPlayer {
-        id: mp
-        source: jf.audioUrl(page.itemId, page.mediaSourceId)
-        autoPlay: true
-
-        onStatusChanged: {
-            if (status === MediaPlayer.Loaded && !page.didSeek && page.startPositionTicks > 0) {
-                page.didSeek = true
-                seek(Math.round(page.startPositionTicks / 10000))
-            }
-            if (status === MediaPlayer.EndOfMedia && page.reportedStart) {
-                jf.reportStopped(page.itemId, page.mediaSourceId, Math.round(duration) * 10000)
-                page.reportedStart = false
-            }
-        }
-
-        onPlaybackStateChanged: {
-            if (playbackState === MediaPlayer.PlayingState && !page.reportedStart) {
-                page.reportedStart = true
-                jf.reportStart(page.itemId, page.mediaSourceId, Math.round(position) * 10000)
-            }
-        }
-
-        onError: page.errorText = errorString
-    }
-
-    Timer {
-        interval: 10000
-        repeat: true
-        running: mp.playbackState === MediaPlayer.PlayingState && page.reportedStart
-        onTriggered: jf.reportProgress(page.itemId, page.mediaSourceId,
-                                       Math.round(mp.position) * 10000, false)
+    Connections {
+        target: jf
+        onAudioError: page.errorText = message
+        onAudioMetaChanged: page.errorText = ""
     }
 
     SilicaFlickable {
@@ -99,14 +43,14 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 height: width
                 fillMode: Image.PreserveAspectFit
-                sourceUrl: jf.imageUrl(page.albumId || page.itemId, "Primary", 480, "")
+                sourceUrl: jf.imageUrl(jf.audioAlbumId || jf.audioItemId, "Primary", 480, "")
                 fallbackText: "♪"
             }
 
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                text: page.name
+                text: jf.audioTitle
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeLarge
                 color: Theme.highlightColor
@@ -116,7 +60,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
                 visible: text.length > 0
-                text: page.subtitle
+                text: jf.audioArtist
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryColor
@@ -127,18 +71,18 @@ Page {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 anchors.horizontalCenter: parent.horizontalCenter
                 minimumValue: 0
-                maximumValue: mp.duration > 0 ? mp.duration : 1
-                value: mp.position
-                enabled: mp.seekable
+                maximumValue: jf.audioDuration > 0 ? jf.audioDuration : 1
+                value: jf.audioPosition
+                enabled: jf.audioDuration > 0
                 onReleased: {
-                    mp.seek(value)
-                    value = Qt.binding(function() { return mp.position })
+                    jf.seekAudio(value)
+                    value = Qt.binding(function() { return jf.audioPosition })
                 }
             }
 
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: page.formatTime(mp.position) + " / " + page.formatTime(mp.duration)
+                text: page.formatTime(jf.audioPosition) + " / " + page.formatTime(jf.audioDuration)
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -151,22 +95,29 @@ Page {
                     icon.source: "image://theme/icon-m-play"
                     icon.width: Theme.iconSizeMedium
                     icon.height: Theme.iconSizeMedium
-                    visible: mp.playbackState !== MediaPlayer.PlayingState
-                    onClicked: page.togglePlay()
+                    visible: jf.audioState !== 1
+                    onClicked: jf.toggleAudio()
                 }
 
                 IconButton {
                     icon.source: "image://theme/icon-m-pause"
                     icon.width: Theme.iconSizeMedium
                     icon.height: Theme.iconSizeMedium
-                    visible: mp.playbackState === MediaPlayer.PlayingState
-                    onClicked: page.togglePlay()
+                    visible: jf.audioState === 1
+                    onClicked: jf.toggleAudio()
+                }
+
+                IconButton {
+                    icon.source: "image://theme/icon-m-remove"
+                    icon.width: Theme.iconSizeMedium
+                    icon.height: Theme.iconSizeMedium
+                    onClicked: jf.stopAudio()
                 }
             }
 
             BusyIndicator {
                 anchors.horizontalCenter: parent.horizontalCenter
-                running: mp.status === MediaPlayer.Loading || mp.status === MediaPlayer.Buffering
+                running: jf.audioActive && jf.audioState === 0
                 visible: running
                 size: BusyIndicatorSize.Medium
             }

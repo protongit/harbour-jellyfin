@@ -4,6 +4,8 @@
 #include <QDBusInterface>
 #include <QDBusPendingCall>
 #include <QBuffer>
+#include <QCoreApplication>
+#include <QMediaContent>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -19,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.2.2");
+const QString kClientVersion = QStringLiteral("0.3.0");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -35,6 +37,8 @@ QString settingsPath()
 JellyfinClient::JellyfinClient(QObject *parent)
     : QObject(parent)
     , m_nam(new QNetworkAccessManager(this))
+    , m_audio(new QMediaPlayer(this, QMediaPlayer::StreamPlayback))
+    , m_audioProgressTimer(new QTimer(this))
 {
     QSettings settings(settingsPath(), QSettings::IniFormat);
     m_deviceId = settings.value(QStringLiteral("deviceId")).toString();
@@ -43,6 +47,126 @@ JellyfinClient::JellyfinClient(QObject *parent)
         settings.setValue(QStringLiteral("deviceId"), m_deviceId);
     }
     m_transcode = settings.value(QStringLiteral("transcode"), false).toBool();
+
+    m_audio->setNotifyInterval(1000);
+    m_audioProgressTimer->setInterval(10000);
+    connect(m_audioProgressTimer, &QTimer::timeout, this, [this]() {
+        if (audioActive())
+            reportProgress(m_audioItemId, m_audioMediaSourceId,
+                           m_audio->position() * 10000,
+                           m_audio->state() == QMediaPlayer::PausedState);
+    });
+    connect(m_audio, &QMediaPlayer::stateChanged, this, [this](QMediaPlayer::State state) {
+        if (state == QMediaPlayer::PlayingState) {
+            m_audioProgressTimer->start();
+            if (!m_audioReported && audioActive()) {
+                m_audioReported = true;
+                reportStart(m_audioItemId, m_audioMediaSourceId, m_audio->position() * 10000);
+            }
+        } else {
+            m_audioProgressTimer->stop();
+        }
+        emit audioStateChanged();
+    });
+    connect(m_audio, &QMediaPlayer::positionChanged, this, [this]() {
+        emit audioPositionChanged();
+    });
+    connect(m_audio, &QMediaPlayer::durationChanged, this, [this]() {
+        emit audioDurationChanged();
+    });
+    connect(m_audio, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
+        if (status == QMediaPlayer::LoadedMedia && m_audioStartTicks > 0) {
+            m_audio->setPosition(m_audioStartTicks / 10000);
+            m_audioStartTicks = 0;
+        }
+        if (status == QMediaPlayer::EndOfMedia && audioActive()) {
+            reportStopped(m_audioItemId, m_audioMediaSourceId, m_audio->duration() * 10000);
+            m_audioReported = false;
+        }
+    });
+    connect(m_audio, static_cast<void (QMediaPlayer::*)(QMediaPlayer::Error)>(&QMediaPlayer::error),
+            this, [this](QMediaPlayer::Error) {
+        m_audioErrorText = m_audio->errorString();
+        emit audioError(m_audioErrorText);
+    });
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
+        if (audioActive())
+            stopAudio();
+    });
+}
+
+int JellyfinClient::audioState() const
+{
+    switch (m_audio->state()) {
+    case QMediaPlayer::PlayingState: return 1;
+    case QMediaPlayer::PausedState: return 2;
+    default: return 0;
+    }
+}
+
+qint64 JellyfinClient::audioPosition() const
+{
+    return m_audio->position();
+}
+
+qint64 JellyfinClient::audioDuration() const
+{
+    return m_audio->duration();
+}
+
+void JellyfinClient::playAudio(const QString &itemId, const QString &mediaSourceId,
+                               const QString &title, const QString &artist,
+                               const QString &albumId, qint64 positionTicks)
+{
+    if (itemId.isEmpty())
+        return;
+    if (audioActive() && m_audioItemId != itemId)
+        reportStopped(m_audioItemId, m_audioMediaSourceId, m_audio->position() * 10000);
+
+    m_audioItemId = itemId;
+    m_audioMediaSourceId = mediaSourceId;
+    m_audioTitle = title;
+    m_audioArtist = artist;
+    m_audioAlbumId = albumId;
+    m_audioStartTicks = positionTicks;
+    m_audioReported = false;
+    emit audioMetaChanged();
+
+    m_audio->setMedia(QMediaContent(QUrl(audioUrl(itemId, mediaSourceId))));
+    m_audio->play();
+}
+
+void JellyfinClient::toggleAudio()
+{
+    if (!audioActive())
+        return;
+    if (m_audio->state() == QMediaPlayer::PlayingState)
+        m_audio->pause();
+    else
+        m_audio->play();
+}
+
+void JellyfinClient::stopAudio()
+{
+    if (audioActive())
+        reportStopped(m_audioItemId, m_audioMediaSourceId, m_audio->position() * 10000);
+    m_audioProgressTimer->stop();
+    m_audio->stop();
+    m_audio->setMedia(QMediaContent());
+    m_audioItemId.clear();
+    m_audioMediaSourceId.clear();
+    m_audioTitle.clear();
+    m_audioArtist.clear();
+    m_audioAlbumId.clear();
+    m_audioReported = false;
+    emit audioMetaChanged();
+    emit audioStateChanged();
+}
+
+void JellyfinClient::seekAudio(qint64 positionMs)
+{
+    if (audioActive())
+        m_audio->setPosition(positionMs);
 }
 
 QString JellyfinClient::version() const
@@ -309,10 +433,15 @@ QString JellyfinClient::audioUrl(const QString &itemId, const QString &mediaSour
 {
     if (m_serverUrl.isEmpty() || itemId.isEmpty())
         return QString();
-    QString url = QStringLiteral("%1/Audio/%2/universal?UserId=%3&MaxStreamingBitrate=320000&Container=mp3,aac,mp4&AudioCodec=aac,mp3")
-                      .arg(m_serverUrl, itemId, m_userId);
+    // /Audio/universal rejects api_key query auth (header-only), and the
+    // GStreamer http source cannot send headers; use /stream endpoints.
+    QString url;
+    if (m_transcode)
+        url = QStringLiteral("%1/Audio/%2/stream.mp3?static=false&audioCodec=mp3").arg(m_serverUrl, itemId);
+    else
+        url = QStringLiteral("%1/Audio/%2/stream?static=true").arg(m_serverUrl, itemId);
     if (!mediaSourceId.isEmpty())
-        url += QStringLiteral("&MediaSourceId=%1").arg(mediaSourceId);
+        url += QStringLiteral("&mediaSourceId=%1").arg(mediaSourceId);
     if (!m_token.isEmpty())
         url += QStringLiteral("&api_key=%1").arg(m_token);
     return url;

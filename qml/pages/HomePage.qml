@@ -13,6 +13,7 @@ Page {
     property var resumeItems: []
     property var latestItems: []
     property bool loading: false
+    property string errorText: ""
 
     function readyCount() {
         return views.length
@@ -22,8 +23,12 @@ Page {
         loading = true
         jf.get("/Users/" + jf.userId + "/Views", {}, function(error, data) {
             loading = false
-            if (!error)
+            if (!error) {
                 views = data.Items || []
+                errorText = ""
+            } else {
+                errorText = error
+            }
         })
         jf.get("/Users/" + jf.userId + "/Items/Resume",
                { Limit: 12, MediaTypes: "Video", Fields: "PrimaryImageAspectRatio,SeriesName" },
@@ -261,6 +266,16 @@ Page {
                 running: loading
                 visible: running
                 size: BusyIndicatorSize.Medium
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                visible: errorText.length > 0
+                text: errorText
+                color: Theme.errorColor
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
             }
         }
 

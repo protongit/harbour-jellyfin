@@ -3,9 +3,11 @@
 
 #include <QJSValue>
 #include <QJSEngine>
+#include <QMediaPlayer>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <QVariantMap>
 
 #include <functional>
@@ -24,6 +26,16 @@ class JellyfinClient : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
+
+    // Global audio session: keeps playing across pages and while covered.
+    Q_PROPERTY(QString audioItemId READ audioItemId NOTIFY audioMetaChanged)
+    Q_PROPERTY(QString audioTitle READ audioTitle NOTIFY audioMetaChanged)
+    Q_PROPERTY(QString audioArtist READ audioArtist NOTIFY audioMetaChanged)
+    Q_PROPERTY(QString audioAlbumId READ audioAlbumId NOTIFY audioMetaChanged)
+    Q_PROPERTY(bool audioActive READ audioActive NOTIFY audioMetaChanged)
+    Q_PROPERTY(int audioState READ audioState NOTIFY audioStateChanged)
+    Q_PROPERTY(qint64 audioPosition READ audioPosition NOTIFY audioPositionChanged)
+    Q_PROPERTY(qint64 audioDuration READ audioDuration NOTIFY audioDurationChanged)
 
 public:
     explicit JellyfinClient(QObject *parent = nullptr);
@@ -60,6 +72,24 @@ public:
     // Keep the display on while playing (mce D-Bus, no extra QML imports).
     Q_INVOKABLE void setDisplayBlanking(bool prevent);
 
+    // Global audio session controls.
+    Q_INVOKABLE void playAudio(const QString &itemId, const QString &mediaSourceId,
+                               const QString &title, const QString &artist,
+                               const QString &albumId, qint64 positionTicks);
+    Q_INVOKABLE void toggleAudio();
+    Q_INVOKABLE void stopAudio();
+    Q_INVOKABLE void seekAudio(qint64 positionMs);
+
+    QString audioItemId() const { return m_audioItemId; }
+    QString audioTitle() const { return m_audioTitle; }
+    QString audioArtist() const { return m_audioArtist; }
+    QString audioAlbumId() const { return m_audioAlbumId; }
+    bool audioActive() const { return !m_audioItemId.isEmpty(); }
+    int audioState() const;
+    qint64 audioPosition() const;
+    qint64 audioDuration() const;
+    QString audioErrorText() const { return m_audioErrorText; }
+
     // C++-level request used by the selftest and by get().
     void requestJson(const QString &method, const QString &path, const QVariantMap &query,
                      const QByteArray &body, std::function<void(const QString &, const QVariant &)> done);
@@ -71,6 +101,11 @@ signals:
     void transcodeChanged();
     void loginSucceeded();
     void loginFailed(const QString &message);
+    void audioMetaChanged();
+    void audioStateChanged();
+    void audioPositionChanged();
+    void audioDurationChanged();
+    void audioError(const QString &message);
 
 private:
     void setBusy(bool value);
@@ -81,6 +116,16 @@ private:
 
     QNetworkAccessManager *m_nam;
     QJSEngine *m_engine = nullptr;
+    QMediaPlayer *m_audio;
+    QTimer *m_audioProgressTimer;
+    QString m_audioItemId;
+    QString m_audioMediaSourceId;
+    QString m_audioTitle;
+    QString m_audioArtist;
+    QString m_audioAlbumId;
+    qint64 m_audioStartTicks = 0;
+    bool m_audioReported = false;
+    QString m_audioErrorText;
     QString m_serverUrl;
     QString m_username;
     QString m_userId;

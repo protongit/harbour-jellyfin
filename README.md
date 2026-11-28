@@ -17,7 +17,11 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
   device cannot decode directly.
 - Full screen video mode: landscape lock with all controls hidden; tap the
   video to bring the controls back.
-- Audio playback (universal stream, AAC/MP3) with album art.
+- Audio playback (direct stream or forced MP3 transcoding) with album art.
+- Background audio: the session lives in the backend, keeps playing across
+  pages and while covered; the cover card shows the track and has a
+  play/pause cover action.
+- One-tap "Retry with transcoding" when direct video playback fails.
 - Playback progress reported back to the server (resume points stay in sync).
 - Mark items watched / unwatched.
 - Search across the whole catalogue.

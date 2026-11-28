@@ -91,14 +91,9 @@ Page {
             return
         var position = resume ? playbackPosition() : 0
         if ((item.Type || "") === "Audio") {
-            pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"), {
-                itemId: item.Id,
-                mediaSourceId: mediaSourceId(),
-                name: item.Name || "",
-                subtitle: (item.Artists || []).join(", "),
-                albumId: item.AlbumId || item.Id,
-                startPositionTicks: position
-            })
+            jf.playAudio(item.Id, mediaSourceId(), item.Name || "",
+                         (item.Artists || []).join(", "), item.AlbumId || item.Id, position)
+            pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
         } else {
             pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
                 itemId: item.Id,
@@ -112,14 +107,9 @@ Page {
     function playAlbum() {
         for (var i = 0; i < children.length; ++i) {
             if (children[i].Type === "Audio") {
-                pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"), {
-                    itemId: children[i].Id,
-                    mediaSourceId: mediaSourceId(children[i]),
-                    name: children[i].Name || "",
-                    subtitle: (children[i].Artists || []).join(", "),
-                    albumId: item.Id,
-                    startPositionTicks: 0
-                })
+                jf.playAudio(children[i].Id, mediaSourceId(children[i]), children[i].Name || "",
+                             (children[i].Artists || []).join(", "), item.Id, 0)
+                pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
                 return
             }
         }
@@ -201,14 +191,9 @@ Page {
 
     function openChild(child) {
         if (child.Type === "Audio") {
-            pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"), {
-                itemId: child.Id,
-                mediaSourceId: mediaSourceId(child),
-                name: child.Name || "",
-                subtitle: (child.Artists || []).join(", "),
-                albumId: child.AlbumId || item.Id,
-                startPositionTicks: 0
-            })
+            jf.playAudio(child.Id, mediaSourceId(child), child.Name || "",
+                         (child.Artists || []).join(", "), child.AlbumId || item.Id, 0)
+            pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
         } else {
             pageStack.push(Qt.resolvedUrl("ItemPage.qml"), { itemId: child.Id })
         }

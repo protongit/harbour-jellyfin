@@ -144,6 +144,7 @@ Page {
     }
 
     Label {
+        id: errorLabel
         anchors.centerIn: parent
         width: parent.width - 2 * Theme.horizontalPageMargin
         visible: page.errorText.length > 0
@@ -152,6 +153,21 @@ Page {
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Theme.fontSizeSmall
+    }
+
+    Button {
+        anchors.top: errorLabel.bottom
+        anchors.topMargin: Theme.paddingLarge
+        anchors.horizontalCenter: parent.horizontalCenter
+        visible: page.errorText.length > 0 && !jf.transcode
+        text: qsTr("Retry with transcoding")
+        onClicked: {
+            jf.transcode = true
+            page.errorText = ""
+            page.didSeek = false
+            mp.source = jf.videoUrl(page.itemId, page.mediaSourceId)
+            mp.play()
+        }
     }
 
     // Top bar

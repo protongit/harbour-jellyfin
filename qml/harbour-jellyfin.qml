@@ -45,6 +45,12 @@ ApplicationWindow {
         })
     }
 
+    // Headless audio check: known demo track through the global session.
+    function openAudioDemo() {
+        jf.playAudio("a794b7c125d436df8dc2d870ad7b7e1e", "", "Bend",
+                     "Binaerpilot", "f21ea9ece4e6e26ec26ebfb81b82ad78", 0)
+    }
+
     Timer { id: startTimer; interval: 0; onTriggered: jf.restoreSession() }
     Timer { id: navTimer; interval: 0; onTriggered: app.navigate() }
 

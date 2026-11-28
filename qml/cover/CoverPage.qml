@@ -31,6 +31,27 @@ CoverBackground {
 
         Label {
             width: parent.width
+            visible: jf.audioActive
+            horizontalAlignment: Text.AlignHCenter
+            text: jf.audioTitle
+            color: Theme.primaryColor
+            font.pixelSize: Theme.fontSizeSmall
+            truncationMode: TruncationMode.Fade
+        }
+
+        Label {
+            width: parent.width
+            visible: jf.audioActive && jf.audioArtist.length > 0
+            horizontalAlignment: Text.AlignHCenter
+            text: jf.audioArtist
+            color: Theme.secondaryColor
+            font.pixelSize: Theme.fontSizeExtraSmall
+            truncationMode: TruncationMode.Fade
+        }
+
+        Label {
+            width: parent.width
+            visible: !jf.audioActive
             horizontalAlignment: Text.AlignHCenter
             text: jf.ready ? jf.username : qsTr("Not connected")
             color: Theme.secondaryColor
@@ -40,12 +61,21 @@ CoverBackground {
 
         Label {
             width: parent.width
-            visible: jf.ready && jf.serverName.length > 0
+            visible: !jf.audioActive && jf.ready && jf.serverName.length > 0
             horizontalAlignment: Text.AlignHCenter
             text: jf.serverName
             color: Theme.secondaryColor
             font.pixelSize: Theme.fontSizeExtraSmall
             truncationMode: TruncationMode.Fade
+        }
+    }
+
+    CoverActionList {
+        enabled: jf.audioActive
+
+        CoverAction {
+            iconSource: jf.audioState === 1 ? "image://theme/icon-m-pause" : "image://theme/icon-m-play"
+            onTriggered: jf.toggleAudio()
         }
     }
 }

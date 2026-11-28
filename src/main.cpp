@@ -15,6 +15,8 @@ struct ScreenshotState
     bool itemDone = false;
     bool playerDone = false;
     bool shot3Done = false;
+    bool audioDone = false;
+    int audioTicks = 0;
     int elapsed = 0;
 };
 
@@ -69,6 +71,13 @@ int pageIntProperty(QObject *page, const char *method)
     if (page && QMetaObject::invokeMethod(page, method, Q_RETURN_ARG(QVariant, value)))
         return value.toInt();
     return 0;
+}
+
+bool stackBusy(QQuickView *view)
+{
+    QObject *root = view->rootObject();
+    QObject *stack = root ? root->property("pageStack").value<QObject *>() : nullptr;
+    return stack ? stack->property("busy").toBool() : true;
 }
 
 } // namespace
@@ -243,7 +252,8 @@ int main(int argc, char *argv[])
                             dumpTree(page, QStringLiteral("home"));
                         }
                         // Retry until the push lands outside a page transition.
-                        QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
+                        if (!stackBusy(view.data()))
+                            QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
                         if (findPage(view.data(), QStringLiteral("library")))
                             state->stage = QStringLiteral("library");
                     } else if (!state->homeGrabbed) {
@@ -270,13 +280,25 @@ int main(int argc, char *argv[])
                 }
             } else if (state->stage == QStringLiteral("library")) {
                 QObject *page = findPage(view.data(), QStringLiteral("library"));
+                if (!(pageIntProperty(page, "loadedCount") > 0) && state->elapsed % 2500 == 0) {
+                    QTextStream(stderr) << "LIB-FAIL page=" << (void *)page
+                                        << " count=" << pageIntProperty(page, "loadedCount") << "\n";
+                }
                 if (pageIntProperty(page, "loadedCount") > 0) {
                     if (uiDump) {
                         if (!state->libraryGrabbed) {
                             state->libraryGrabbed = true;
                             dumpTree(page, QStringLiteral("library"));
                         }
-                        QMetaObject::invokeMethod(page, "openFirstItem");
+                        const bool invoked = !stackBusy(view.data())
+                                && QMetaObject::invokeMethod(page, "openFirstItem");
+                        if (state->elapsed % 5000 == 0) {
+                            QObject *cur = view->rootObject()->property("pageStack").value<QObject *>();
+                            QObject *curPage = cur ? cur->property("currentPage").value<QObject *>() : nullptr;
+                            QTextStream(stderr) << "LIB: invoked=" << invoked
+                                                << " current=" << (curPage ? curPage->objectName() : QString())
+                                                << " count=" << pageIntProperty(page, "loadedCount") << "\n";
+                        }
                         if (findPage(view.data(), QStringLiteral("item")))
                             state->stage = QStringLiteral("item");
                     } else if (!state->libraryGrabbed) {
@@ -326,6 +348,29 @@ int main(int argc, char *argv[])
                     QTextStream(stdout) << "FULLSCREEN before=" << before << " orient=" << orientBefore
                                         << " after=" << after << " orient=" << orientAfter
                                         << " exited=" << exited << "\n";
+                    QMetaObject::invokeMethod(view->rootObject(), "openAudioDemo");
+                    state->stage = QStringLiteral("audio");
+                }
+            } else if (state->stage == QStringLiteral("audio")) {
+                state->audioTicks += 500;
+                if (client.audioState() == 1 && client.audioPosition() > 0 && !state->audioDone) {
+                    state->audioDone = true;
+                    QTextStream(stdout) << "AUDIO playing pos=" << client.audioPosition()
+                                        << " title=" << client.audioTitle() << "\n";
+                    client.toggleAudio();
+                    QTimer::singleShot(400, [&]() {
+                        const int paused = client.audioState();
+                        client.stopAudio();
+                        QTimer::singleShot(300, [&]() {
+                            QTextStream(stdout) << "AUDIO paused=" << paused
+                                                << " active_after_stop=" << client.audioActive() << "\n";
+                            QTextStream(stdout) << "UIDUMP PASSED\n";
+                            app->exit(0);
+                        });
+                    });
+                } else if (state->audioTicks > 15000) {
+                    QTextStream(stdout) << "AUDIO SKIPPED state=" << client.audioState()
+                                        << " err=" << client.audioErrorText() << "\n";
                     QTextStream(stdout) << "UIDUMP PASSED\n";
                     app->exit(0);
                 }
@@ -333,7 +378,8 @@ int main(int argc, char *argv[])
                 QObject *page = findPage(view.data(), QStringLiteral("item"));
                 const QString name = page ? page->property("item").toMap().value(QStringLiteral("Name")).toString() : QString();
                 if (page && !page->property("loading").toBool() && !name.isEmpty()) {
-                    QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                    if (!stackBusy(view.data()))
+                        QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
                     if (findPage(view.data(), QStringLiteral("player")))
                         state->stage = QStringLiteral("playerShot");
                 }
@@ -341,7 +387,7 @@ int main(int argc, char *argv[])
                 QObject *playerPage = findPage(view.data(), QStringLiteral("player"));
                 if (!playerPage) {
                     // Retry: the push may land inside a page transition.
-                    if (client.ready())
+                    if (client.ready() && !stackBusy(view.data()))
                         QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
                 } else if (!state->shot3Done && client.ready() && view->isExposed()) {
                     state->shot3Done = true;

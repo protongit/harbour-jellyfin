@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+- Global audio session in the C++ backend: music keeps playing when the
+  player page is closed or the app is covered; the cover shows the current
+  track and offers a play/pause cover action.
+- Audio streams switched from `/Audio/universal` (rejects `api_key` query
+  auth, which GStreamer cannot header-authenticate) to `/Audio/{id}/stream`
+  (direct) and `/Audio/{id}/stream.mp3` (forced transcoding).
+- Video player: "Retry with transcoding" button on playback errors.
+- Home page shows server/network errors instead of failing silently.
+- `Audio` sailjail permission for background playback policy.
+- Headless tests: audio stage in `--uidump` (play/pause/stop of the global
+  session), pushes guarded against page-transition races.
+
 ## 0.2.2
 
 - Restore the native Sailfish background: pages are transparent again so
