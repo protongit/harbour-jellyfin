@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.1
+
+- Fix: videos did not play. The 0.5.0 global QML singleton had no access
+  to the `jf` context property and its MediaPlayer was detached from the
+  page's VideoOutput; the pipeline only owns the video sink when it lives
+  next to it. Back to a page-owned player, with a C++ state bridge so the
+  cover still shows and controls video.
+- Player: stall watchdog (12 s) with an actionable message.
+- Settings: "Direct playback" (original file, no server transcoding) as a
+  fallback when remuxing/transcoding fails.
+- Fix: tracks button used a non-existent theme icon (`icon-m-settings`).
+- Fix: shutdown QML TypeError when the context property was already gone.
+- Fix: audio resume lost the start position (new `playAudioQueueAt`).
+- Cover: time format supports videos longer than an hour.
+- docs/AUDIT.md: findings and improvement backlog.
+
 ## 0.5.0
 
 - Cover card shows what is playing (video or audio) with title, subtitle,

@@ -1,8 +1,15 @@
 QT[0]: Using Wayland-EGL
 library "libselinux.so" not found
 Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'
-[1531362.350317] (harbour-jellyfi) [MEMPROF] Memory instrumentation via debugfs enabled
+[1533142.015887] (harbour-jellyfi) [MEMPROF] Memory instrumentation via debugfs enabled
 QT[1]: QConnmanEngine: Unable to translate the bearer type of the unknown connection type: "bluetooth"
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
 UIDUMP home
   text: Stable Demo
   text: X
@@ -12,10 +19,9 @@ UIDUMP home
   count[QQuickListView]: 9
   text: Libraries
   count[QQuickRepeater]: 4
-QT[0]: Warning: cannot push while transition is in progress
-QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/components/PosterImage.qml:25:5: QML Image: Error transferring https://demo.jellyfin.org/stable/Items/9f4119bdf8257b3f75141745432d0171/Images/Primary?maxWidth=320&quality=90&api_key=f623b1617f4640b2904e70d33e65f779 - server replied: Not found
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/components/PosterImage.qml:25:5: QML Image: Error transferring https://demo.jellyfin.org/stable/Items/9f4119bdf8257b3f75141745432d0171/Images/Primary?maxWidth=320&quality=90&api_key=3a5df03f7f914b88a192afe844d5e711 - server replied: Not found
 UIDUMP library
-  count[SilicaGridView_QMLTYPE_94_QML_96]: 11
+  count[SilicaGridView_QMLTYPE_93_QML_95]: 11
   text: Movies
   text: X
   text: Load more
@@ -45,17 +51,14 @@ UIDUMP item
   text: Contents
   count[QQuickRepeater]: 0
 library "libandroidicu.so" needed or dlopened by "/usr/libexec/droid-hybris/system/lib64/libmedia.so" is not accessible for the namespace "(default)"
-QT[1]: Image file path failed to resolve for "icon-m-settings"
-QT[1]: file:///usr/lib64/qt5/qml/Sailfish/Silica/IconButton.qml:56:5: QML Icon: Failed to get image from provider: image://theme/icon-m-settings
 FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
 QT[0]: GST_MESSAGE_STREAM_COLLECTION
 QT[0]: GST_MESSAGE_STREAM_COLLECTION
-AUDIO playing pos=172 title=Bend
-QT[0]: GST_MESSAGE_STREAM_COLLECTION
+AUDIO playing pos=57 title=Bend
 AUDIO next title=Thunderdays index=1
-AUDIO paused=122 active_after_stop=0
+AUDIO paused=2 active_after_stop=0
 UIDUMP PASSED
 library "libcom.android.media.swcodec.apexcodecs.so" not found
 library "/system_ext/lib64/libmbrainSDK.so" not found
-[1531371.518810] (harbour-jellyfi) EGL: eglp_unload_callback <unknown>
-==>[WARN] EGLDisplay (0x5a6877e0d0) was not properly terminated by the application before unloading the driver.
+[1533152.112539] (harbour-jellyfi) EGL: eglp_unload_callback <unknown>
+==>[WARN] EGLDisplay (0x5e432dd000) was not properly terminated by the application before unloading the driver.

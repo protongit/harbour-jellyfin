@@ -26,6 +26,7 @@ class JellyfinClient : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
     Q_PROPERTY(bool autoAdvance READ autoAdvance WRITE setAutoAdvance NOTIFY autoAdvanceChanged)
+    Q_PROPERTY(bool directPlay READ directPlay WRITE setDirectPlay NOTIFY directPlayChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
 
     // Global audio session: keeps playing across pages and while covered.
@@ -39,6 +40,16 @@ class JellyfinClient : public QObject
     Q_PROPERTY(qint64 audioDuration READ audioDuration NOTIFY audioDurationChanged)
     Q_PROPERTY(QVariantList audioQueue READ audioQueue NOTIFY audioQueueChanged)
     Q_PROPERTY(int audioQueueIndex READ audioQueueIndex NOTIFY audioQueueChanged)
+
+    // Video session bridge: the player page owns the media pipeline; these
+    // properties let the cover show/control it while the app is covered.
+    Q_PROPERTY(QString videoTitle READ videoTitle NOTIFY videoSessionChanged)
+    Q_PROPERTY(bool videoActive READ videoActive NOTIFY videoSessionChanged)
+    Q_PROPERTY(int videoState READ videoState NOTIFY videoSessionChanged)
+    Q_PROPERTY(qint64 videoPosition READ videoPosition NOTIFY videoSessionChanged)
+    Q_PROPERTY(qint64 videoDuration READ videoDuration NOTIFY videoSessionChanged)
+    Q_PROPERTY(bool videoHasNext READ videoHasNext NOTIFY videoSessionChanged)
+    Q_PROPERTY(bool videoHasPrevious READ videoHasPrevious NOTIFY videoSessionChanged)
 
 public:
     explicit JellyfinClient(QObject *parent = nullptr);
@@ -54,6 +65,8 @@ public:
     void setTranscode(bool value);
     bool autoAdvance() const { return m_autoAdvance; }
     void setAutoAdvance(bool value);
+    bool directPlay() const { return m_directPlay; }
+    void setDirectPlay(bool value);
     QString version() const;
 
     void setEngine(QJSEngine *engine) { m_engine = engine; }
@@ -70,6 +83,7 @@ public:
     Q_INVOKABLE QString videoUrl(const QString &itemId, const QString &mediaSourceId) const;
     Q_INVOKABLE QString videoUrl(const QString &itemId, const QString &mediaSourceId,
                                  int audioStreamIndex, qint64 startTimeTicks) const;
+    Q_INVOKABLE QString videoUrlStatic(const QString &itemId, const QString &mediaSourceId) const;
     Q_INVOKABLE QString audioUrl(const QString &itemId, const QString &mediaSourceId) const;
     Q_INVOKABLE void getText(const QString &path, const QJSValue &callback);
 
@@ -88,11 +102,28 @@ public:
     Q_INVOKABLE void stopAudio();
     Q_INVOKABLE void seekAudio(qint64 positionMs);
     Q_INVOKABLE void playAudioQueue(const QVariantList &items, int index);
+    Q_INVOKABLE void playAudioQueueAt(const QVariantList &items, int index, qint64 positionTicks);
     Q_INVOKABLE void nextAudio();
     Q_INVOKABLE void previousAudio();
 
     QVariantList audioQueue() const { return m_audioQueue; }
     int audioQueueIndex() const { return m_audioQueueIndex; }
+
+    QString videoTitle() const { return m_videoTitle; }
+    bool videoActive() const { return m_videoActive; }
+    int videoState() const { return m_videoState; }
+    qint64 videoPosition() const { return m_videoPosition; }
+    qint64 videoDuration() const { return m_videoDuration; }
+    bool videoHasNext() const { return m_videoHasNext; }
+    bool videoHasPrevious() const { return m_videoHasPrevious; }
+
+    Q_INVOKABLE void updateVideoSession(const QString &title, bool active, int state,
+                                        qint64 position, qint64 duration,
+                                        bool hasNext, bool hasPrevious);
+    Q_INVOKABLE void requestVideoToggle() { emit videoToggleRequested(); }
+    Q_INVOKABLE void requestVideoNext() { emit videoNextRequested(); }
+    Q_INVOKABLE void requestVideoPrevious() { emit videoPreviousRequested(); }
+    Q_INVOKABLE void requestVideoStop() { emit videoStopRequested(); }
 
     QString audioItemId() const { return m_audioItemId; }
     QString audioTitle() const { return m_audioTitle; }
@@ -114,6 +145,7 @@ signals:
     void busyChanged();
     void transcodeChanged();
     void autoAdvanceChanged();
+    void directPlayChanged();
     void loginSucceeded();
     void loginFailed(const QString &message);
     void audioMetaChanged();
@@ -122,6 +154,11 @@ signals:
     void audioDurationChanged();
     void audioQueueChanged();
     void audioError(const QString &message);
+    void videoSessionChanged();
+    void videoToggleRequested();
+    void videoNextRequested();
+    void videoPreviousRequested();
+    void videoStopRequested();
 
 private:
     void setBusy(bool value);
@@ -144,9 +181,16 @@ private:
     QString m_audioErrorText;
     QVariantList m_audioQueue;
     int m_audioQueueIndex = -1;
+    QString m_videoTitle;
+    bool m_videoActive = false;
+    int m_videoState = 0;
+    qint64 m_videoPosition = 0;
+    qint64 m_videoDuration = 0;
+    bool m_videoHasNext = false;
+    bool m_videoHasPrevious = false;
 
     QVariantMap normalizeAudioItem(const QVariantMap &raw) const;
-    void playQueueIndex(int index);
+    void playQueueIndex(int index, qint64 positionTicks = 0);
     QString m_serverUrl;
     QString m_username;
     QString m_userId;
@@ -157,6 +201,7 @@ private:
     bool m_busy = false;
     bool m_transcode = false;
     bool m_autoAdvance = true;
+    bool m_directPlay = false;
 };
 
 #endif // JELLYFINCLIENT_H

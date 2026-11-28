@@ -28,8 +28,6 @@ DISTFILES += \
     qml/pages/SettingsPage.qml \
     qml/components/PosterImage.qml \
     qml/components/ItemRow.qml \
-    qml/playback/Playback.qml \
-    qml/playback/qmldir \
     qml/images/fullscreen-enter.png \
     qml/images/fullscreen-exit.png \
     qml/cover/CoverPage.qml \

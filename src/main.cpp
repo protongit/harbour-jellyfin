@@ -95,6 +95,8 @@ int main(int argc, char *argv[])
     bool uiDump = false;
     bool playerOnly = false;
     bool audioOnly = false;
+    bool playTest = false;
+    bool playTestStatic = false;
     QString screenshotPath;
     QString screenshot2Path;
     QString screenshot3Path;
@@ -130,6 +132,11 @@ int main(int argc, char *argv[])
         } else if (argument.startsWith(QStringLiteral("--audio-shot="))) {
             screenshot4Path = argument.mid(QStringLiteral("--audio-shot=").size());
             audioOnly = true;
+        } else if (argument == QStringLiteral("--playtest")) {
+            playTest = true;
+        } else if (argument == QStringLiteral("--playtest-static")) {
+            playTest = true;
+            playTestStatic = true;
         }
     }
 
@@ -146,7 +153,7 @@ int main(int argc, char *argv[])
         QStringList files;
         files << QStringLiteral("harbour-jellyfin.qml")
               << QStringLiteral("cover/CoverPage.qml");
-        const QStringList dirs = { QStringLiteral("pages"), QStringLiteral("components"), QStringLiteral("playback") };
+        const QStringList dirs = { QStringLiteral("pages"), QStringLiteral("components") };
         for (const QString &dirName : dirs) {
             QDir dir(base + QLatin1Char('/') + dirName);
             const QStringList entries = dir.entryList(QStringList() << QStringLiteral("*.qml"), QDir::Files);
@@ -170,7 +177,7 @@ int main(int argc, char *argv[])
     }
 
     const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty()
-                          || !screenshot4Path.isEmpty();
+                          || !screenshot4Path.isEmpty() || playTest;
 
     if (headless) {
         // --uidump only instantiates QML (no GL needed): minimal platform.
@@ -253,6 +260,15 @@ int main(int argc, char *argv[])
             QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
                 QTimer::singleShot(600, [&]() {
                     QMetaObject::invokeMethod(view->rootObject(), "openAudioDemoShot");
+                });
+            });
+        }
+        if (playTest) {
+            state->stage = QStringLiteral("playTest");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                QTimer::singleShot(800, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openPlayTest",
+                                              Q_ARG(QVariant, playTestStatic));
                 });
             });
         }
@@ -463,6 +479,17 @@ int main(int argc, char *argv[])
                         });
                     });
                 }
+            } else if (state->stage == QStringLiteral("playTest")) {
+                if (state->elapsed % 2000 == 0 && state->elapsed <= 16000) {
+                    QVariant status;
+                    QMetaObject::invokeMethod(view->rootObject(), "playTestStatus",
+                                              Q_RETURN_ARG(QVariant, status));
+                    QTextStream(stdout) << "PLAYTEST exposed=" << view->isExposed()
+                                        << " vis=" << view->visibility()
+                                        << " " << status.toString() << "\n";
+                }
+                if (state->elapsed >= 16000)
+                    app->exit(0);
             }
         });
         poll->start();

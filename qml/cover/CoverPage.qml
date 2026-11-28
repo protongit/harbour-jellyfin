@@ -1,46 +1,45 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
-import "../playback"
 
 CoverBackground {
     id: cover
 
-    function videoActive() { return Playback.active }
+    function videoActive() { return jf.videoActive }
     function audioActive() { return !Playback.active && jf.audioActive }
     function playing() {
-        return videoActive() ? Playback.state === 1 : jf.audioState === 1
+        return videoActive() ? jf.videoState === 1 : jf.audioState === 1
     }
     function positionMs() {
-        return videoActive() ? Playback.positionMs : jf.audioPosition
+        return videoActive() ? jf.videoPosition : jf.audioPosition
     }
     function durationMs() {
-        return videoActive() ? Playback.durationMs : jf.audioDuration
+        return videoActive() ? jf.videoDuration : jf.audioDuration
     }
     function title() {
-        return videoActive() ? Playback.title : jf.audioTitle
+        return videoActive() ? jf.videoTitle : jf.audioTitle
     }
     function subtitle() {
         return videoActive() ? qsTr("Video") : jf.audioArtist
     }
     function toggle() {
         if (videoActive())
-            Playback.toggle()
+            jf.requestVideoToggle()
         else
             jf.toggleAudio()
     }
     function stop() {
         if (videoActive())
-            Playback.stopAndReport()
+            jf.requestVideoStop()
         else
             jf.stopAudio()
     }
     function hasNext() {
-        return videoActive() ? Playback.hasNext
+        return videoActive() ? jf.videoHasNext
                              : (jf.audioQueueIndex >= 0 && jf.audioQueueIndex + 1 < jf.audioQueue.length)
     }
     function next() {
         if (videoActive())
-            Playback.next()
+            jf.requestVideoNext()
         else
             jf.nextAudio()
     }
@@ -48,9 +47,13 @@ CoverBackground {
         if (!(ms > 0))
             ms = 0
         var seconds = Math.floor(ms / 1000)
-        var minutes = Math.floor(seconds / 60)
+        var hours = Math.floor(seconds / 3600)
+        var minutes = Math.floor((seconds % 3600) / 60)
         var secs = seconds % 60
-        return minutes + ":" + (secs < 10 ? "0" : "") + secs
+        var text = (minutes < 10 && hours > 0 ? "0" : "") + minutes + ":" + (secs < 10 ? "0" : "") + secs
+        if (hours > 0)
+            text = hours + ":" + text
+        return text
     }
 
     Column {

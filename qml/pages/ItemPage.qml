@@ -1,7 +1,6 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
 import "../components"
-import "../playback"
 
 Page {
     id: page
@@ -98,16 +97,18 @@ Page {
         var streams = (item.MediaSources && item.MediaSources.length > 0
                        && item.MediaSources[0].MediaStreams) || []
         if ((item.Type || "") === "Audio") {
-            jf.playAudioQueue([item], 0)
-            if (position > 0)
-                jf.seekAudio(position / 10000)
+            jf.playAudioQueueAt([item], 0, position)
             pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
-        } else if ((item.Type || "") === "Episode" && playQueue.length > 1) {
-            Playback.playVideoQueue(playQueue, playQueueIndex, position)
-            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
         } else {
-            Playback.playSingle(item.Id, mediaSourceId(), item.Name || "", streams, position, true)
-            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
+            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
+                itemId: item.Id,
+                mediaSourceId: mediaSourceId(),
+                name: item.Name || "",
+                mediaStreams: streams,
+                startPositionTicks: position,
+                queue: playQueue.length > 1 ? playQueue : [],
+                queueIndex: playQueue.length > 1 ? playQueueIndex : -1
+            })
         }
     }
 

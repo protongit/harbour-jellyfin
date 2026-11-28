@@ -32,6 +32,13 @@ Page {
             }
 
             TextSwitch {
+                text: qsTr("Direct playback")
+                description: qsTr("Play the original file without server transcoding. Use it if your server cannot transcode or remuxing fails.")
+                checked: jf.directPlay
+                onClicked: jf.directPlay = checked
+            }
+
+            TextSwitch {
                 text: qsTr("Auto-advance")
                 description: qsTr("Automatically play the next episode or track when the current one ends.")
                 checked: jf.autoAdvance

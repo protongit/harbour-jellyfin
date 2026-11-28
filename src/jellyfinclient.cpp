@@ -21,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.5.0");
+const QString kClientVersion = QStringLiteral("0.5.1");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -48,6 +48,7 @@ JellyfinClient::JellyfinClient(QObject *parent)
     }
     m_transcode = settings.value(QStringLiteral("transcode"), false).toBool();
     m_autoAdvance = settings.value(QStringLiteral("autoAdvance"), true).toBool();
+    m_directPlay = settings.value(QStringLiteral("directPlay"), false).toBool();
 
     m_audio->setNotifyInterval(1000);
     m_audioProgressTimer->setInterval(10000);
@@ -136,6 +137,11 @@ QVariantMap JellyfinClient::normalizeAudioItem(const QVariantMap &raw) const
 
 void JellyfinClient::playAudioQueue(const QVariantList &items, int index)
 {
+    playAudioQueueAt(items, index, 0);
+}
+
+void JellyfinClient::playAudioQueueAt(const QVariantList &items, int index, qint64 positionTicks)
+{
     if (items.isEmpty())
         return;
     QVariantList queue;
@@ -144,10 +150,10 @@ void JellyfinClient::playAudioQueue(const QVariantList &items, int index)
     m_audioQueue = queue;
     m_audioQueueIndex = qBound(0, index, queue.size() - 1);
     emit audioQueueChanged();
-    playQueueIndex(m_audioQueueIndex);
+    playQueueIndex(m_audioQueueIndex, positionTicks);
 }
 
-void JellyfinClient::playQueueIndex(int index)
+void JellyfinClient::playQueueIndex(int index, qint64 positionTicks)
 {
     if (index < 0 || index >= m_audioQueue.size())
         return;
@@ -166,7 +172,7 @@ void JellyfinClient::playQueueIndex(int index)
     m_audioTitle = n.value(QStringLiteral("Name")).toString();
     m_audioArtist = n.value(QStringLiteral("ArtistText")).toString();
     m_audioAlbumId = n.value(QStringLiteral("AlbumId")).toString();
-    m_audioStartTicks = 0;
+    m_audioStartTicks = positionTicks;
     m_audioReported = false;
     emit audioMetaChanged();
 
@@ -188,9 +194,7 @@ void JellyfinClient::playAudio(const QString &itemId, const QString &mediaSource
     QVariantMap source;
     source.insert(QStringLiteral("Id"), mediaSourceId);
     raw.insert(QStringLiteral("MediaSources"), QVariantList() << source);
-    playAudioQueue(QVariantList() << raw, 0);
-    if (positionTicks > 0)
-        m_audioStartTicks = positionTicks;
+    playAudioQueueAt(QVariantList() << raw, 0, positionTicks);
 }
 
 void JellyfinClient::nextAudio()
@@ -256,6 +260,20 @@ void JellyfinClient::setTranscode(bool value)
     emit transcodeChanged();
 }
 
+void JellyfinClient::updateVideoSession(const QString &title, bool active, int state,
+                                        qint64 position, qint64 duration,
+                                        bool hasNext, bool hasPrevious)
+{
+    m_videoTitle = title;
+    m_videoActive = active;
+    m_videoState = state;
+    m_videoPosition = position;
+    m_videoDuration = duration;
+    m_videoHasNext = hasNext;
+    m_videoHasPrevious = hasPrevious;
+    emit videoSessionChanged();
+}
+
 void JellyfinClient::setAutoAdvance(bool value)
 {
     if (m_autoAdvance == value)
@@ -264,6 +282,16 @@ void JellyfinClient::setAutoAdvance(bool value)
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue(QStringLiteral("autoAdvance"), m_autoAdvance);
     emit autoAdvanceChanged();
+}
+
+void JellyfinClient::setDirectPlay(bool value)
+{
+    if (m_directPlay == value)
+        return;
+    m_directPlay = value;
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("directPlay"), m_directPlay);
+    emit directPlayChanged();
 }
 
 void JellyfinClient::setBusy(bool value)
@@ -550,6 +578,18 @@ void JellyfinClient::getText(const QString &path, const QJSValue &callback)
             c.call(QJSValueList() << err << result);
         }
     });
+}
+
+QString JellyfinClient::videoUrlStatic(const QString &itemId, const QString &mediaSourceId) const
+{
+    if (m_serverUrl.isEmpty() || itemId.isEmpty())
+        return QString();
+    QString url = QStringLiteral("%1/Videos/%2/stream?static=true").arg(m_serverUrl, itemId);
+    if (!mediaSourceId.isEmpty())
+        url += QStringLiteral("&mediaSourceId=%1").arg(mediaSourceId);
+    if (!m_token.isEmpty())
+        url += QStringLiteral("&api_key=%1").arg(m_token);
+    return url;
 }
 
 QString JellyfinClient::audioUrl(const QString &itemId, const QString &mediaSourceId) const

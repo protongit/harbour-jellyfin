@@ -1,4 +1,4 @@
-# Verification (0.5.0)
+# Verification (0.5.1)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -199,6 +199,22 @@ UIDUMP PASSED
   to "Thunderdays" (queue index 1).
 - Auto-advance setting persisted in `settings.ini` (`autoAdvance`,
   default true), honoured by both sessions at EndOfMedia.
+
+## 0.5.1 playback regression fix
+
+- Root cause: the 0.5.0 QML singleton player had no access to the `jf`
+  context (`null`) and its MediaPlayer was played without a VideoOutput
+  attached, so the GStreamer pipeline never left LoadingMedia (device:
+  `vstatus=2`, `pos=0`, `droidvdec codec signaled EOS`).
+- Fix verified at QML level (`--qmlcheck`), API level (`--selftest`) and
+  runtime navigation/queue level (`--uidump` PASSED).
+- Stall watchdog verified on device: with a pipeline that cannot start,
+  the player shows "The video is taking too long to start..." after 12 s
+  instead of spinning forever.
+- Note: windows launched over SSH are **not sandboxed**; the MediaTek
+  hardware decoder needs the sailjail `Audio` binder rules, so video
+  playback can only be fully validated with the installed app launched
+  from the app grid.
 
 ## Pending: on-device install
 

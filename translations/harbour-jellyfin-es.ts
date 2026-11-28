@@ -12,12 +12,12 @@
 <context>
     <name>CoverPage</name>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="23"/>
+        <location filename="../qml/cover/CoverPage.qml" line="22"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="131"/>
+        <location filename="../qml/cover/CoverPage.qml" line="134"/>
         <source>Not connected</source>
         <translation>Sin conexión</translation>
     </message>
@@ -63,109 +63,109 @@
 <context>
     <name>ItemPage</name>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="167"/>
-        <location filename="../qml/pages/ItemPage.qml" line="169"/>
+        <location filename="../qml/pages/ItemPage.qml" line="168"/>
+        <location filename="../qml/pages/ItemPage.qml" line="170"/>
         <source>%1 episodes</source>
         <translation>%1 episodios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="171"/>
-        <location filename="../qml/pages/ItemPage.qml" line="173"/>
+        <location filename="../qml/pages/ItemPage.qml" line="172"/>
+        <location filename="../qml/pages/ItemPage.qml" line="174"/>
         <source>%1 tracks</source>
         <translation>%1 pistas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="206"/>
+        <location filename="../qml/pages/ItemPage.qml" line="207"/>
         <source>Season %1</source>
         <translation>Temporada %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="246"/>
+        <location filename="../qml/pages/ItemPage.qml" line="247"/>
         <source>Seasons</source>
         <translation>Temporadas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="247"/>
+        <location filename="../qml/pages/ItemPage.qml" line="248"/>
         <source>Episodes</source>
         <translation>Episodios</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="248"/>
+        <location filename="../qml/pages/ItemPage.qml" line="249"/>
         <source>Albums</source>
         <translation>Álbumes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="249"/>
+        <location filename="../qml/pages/ItemPage.qml" line="250"/>
         <source>Tracks</source>
         <translation>Pistas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="250"/>
+        <location filename="../qml/pages/ItemPage.qml" line="251"/>
         <source>Contents</source>
         <translation>Contenido</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="259"/>
+        <location filename="../qml/pages/ItemPage.qml" line="260"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="262"/>
+        <location filename="../qml/pages/ItemPage.qml" line="263"/>
         <source>Mark unwatched</source>
         <translation>Marcar como no vista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="262"/>
+        <location filename="../qml/pages/ItemPage.qml" line="263"/>
         <source>Mark watched</source>
         <translation>Marcar como vista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="307"/>
+        <location filename="../qml/pages/ItemPage.qml" line="308"/>
         <source>✓ Watched</source>
         <translation>✓ Vista</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="319"/>
+        <location filename="../qml/pages/ItemPage.qml" line="320"/>
         <source>Play</source>
         <translation>Reproducir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="325"/>
+        <location filename="../qml/pages/ItemPage.qml" line="326"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="331"/>
+        <location filename="../qml/pages/ItemPage.qml" line="332"/>
         <source>Play album</source>
         <translation>Reproducir álbum</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="388"/>
+        <location filename="../qml/pages/ItemPage.qml" line="389"/>
         <source>Details</source>
         <translation>Detalles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="392"/>
+        <location filename="../qml/pages/ItemPage.qml" line="393"/>
         <source>Director</source>
         <translation>Director</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="398"/>
+        <location filename="../qml/pages/ItemPage.qml" line="399"/>
         <source>Cast</source>
         <translation>Reparto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="404"/>
+        <location filename="../qml/pages/ItemPage.qml" line="405"/>
         <source>Studio</source>
         <translation>Estudio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="410"/>
+        <location filename="../qml/pages/ItemPage.qml" line="411"/>
         <source>Premiere</source>
         <translation>Estreno</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ItemPage.qml" line="416"/>
+        <location filename="../qml/pages/ItemPage.qml" line="417"/>
         <source>Status</source>
         <translation>Estado</translation>
     </message>
@@ -219,32 +219,37 @@
 <context>
     <name>PlayerPage</name>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="97"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="323"/>
+        <source>The video is taking too long to start. The codec or format may not be supported by this device.</source>
+        <translation>El vídeo tarda demasiado en empezar. Puede que este dispositivo no admita el códec o el formato.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="364"/>
         <source>If direct playback fails, enable forced transcoding in Settings.</source>
         <translation>Si la reproducción directa falla, activa la transcodificación forzada en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="109"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="376"/>
         <source>Retry with transcoding</source>
         <translation>Reintentar con transcodificación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="290"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="556"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="299"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="565"/>
         <source>Audio track</source>
         <translation>Pista de audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="311"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="577"/>
         <source>Subtitles</source>
         <translation>Subtítulos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="313"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="579"/>
         <source>Off</source>
         <translation>Desactivados</translation>
     </message>
@@ -312,31 +317,41 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="35"/>
+        <source>Direct playback</source>
+        <translation>Reproducción directa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="36"/>
+        <source>Play the original file without server transcoding. Use it if your server cannot transcode or remuxing fails.</source>
+        <translation>Reproduce el archivo original sin transcodificar en el servidor. Úsalo si tu servidor no puede transcodificar o el remux falla.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="42"/>
         <source>Auto-advance</source>
         <translation>Avance automático</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="36"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="43"/>
         <source>Automatically play the next episode or track when the current one ends.</source>
         <translation>Reproduce automáticamente el siguiente episodio o pista al terminar el actual.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="41"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="48"/>
         <source>Session</source>
         <translation>Sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="45"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
         <source>Sign out</source>
         <translation>Cerrar sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="46"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="53"/>
         <source>Signing out</source>
         <translation>Cerrando sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="59"/>
         <source>Jellyfin for Sailfish %1</source>
         <translation>Jellyfin para Sailfish %1</translation>
     </message>

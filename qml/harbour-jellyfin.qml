@@ -1,7 +1,6 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
 import "pages"
-import "playback"
 
 ApplicationWindow {
     id: app
@@ -37,9 +36,12 @@ ApplicationWindow {
         var current = pageStack.currentPage
         if (current && current.objectName === "player")
             return
-        Playback.playSingle("c541e7545e58b28cd4d0da7aac89d7e8", "",
-                            "Caminandes: Llama Drama", [], 0, false)
-        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"))
+        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
+            itemId: "c541e7545e58b28cd4d0da7aac89d7e8",
+            name: "Caminandes: Llama Drama",
+            loadMedia: false,
+            autoStart: false
+        })
     }
 
     // Headless audio check: two-track queue through the global session.
@@ -50,6 +52,27 @@ ApplicationWindow {
             { Id: "933e3a903b3ea327b4acfbeb46445b92", Name: "Thunderdays",
               Artists: ["Binaerpilot"], AlbumId: "920673748d7c8a4aa03144614f1f947f", MediaSources: [] }
         ], 0)
+    }
+
+    // Real playback check: start the demo movie and expose its state.
+    function openPlayTest(useStatic) {
+        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
+            itemId: "c541e7545e58b28cd4d0da7aac89d7e8",
+            name: "Caminandes: Llama Drama",
+            loadMedia: true,
+            forceStatic: useStatic === true
+        })
+    }
+
+    function playTestStatus() {
+        var p = pageStack.currentPage
+        return "active=" + jf.videoActive
+             + " state=" + jf.videoState
+             + " pos=" + jf.videoPosition
+             + " dur=" + jf.videoDuration
+             + " vstatus=" + (p && p.mediaStatus !== undefined ? p.mediaStatus : -1)
+             + " static=" + (p ? p.forceStatic : "?")
+             + " err=" + (p ? p.errorText : "")
     }
 
     // Audio page capture: real playback (audio has no wayland subsurface).
