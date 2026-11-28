@@ -1,4 +1,4 @@
-# Verification (0.6.1)
+# Verification (0.6.2)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -269,6 +269,32 @@ clips was used to prove both playback paths on the phone:
 Robustness added in 0.6.1: 8 s DirectPlay stall threshold, automatic
 transcode retry, persisted `preferHls` after the first fallback, and the
 "Always transcode (HLS)" setting.
+
+## 0.6.2: seek, resume and full screen indicator (device evidence)
+
+Local Jellyfin with 30 s clips, aarch64 binary on the phone:
+
+- DirectPlay resume at 15 s (`--playtest-start=150000000`):
+  ```
+  pos=15391 dur=30000 vstatus=6 method=DirectPlay
+  pos=17279 dur=30000 ...
+  ```
+- DirectPlay seek to 15 s (`--playtest-seek=15000`):
+  ```
+  PLAYTEST seeking to 15000 ms
+  pos=16344 dur=30000 vstatus=6 method=DirectPlay
+  ```
+- HLS resume at 15 s:
+  ```
+  pos=15000 dur=30025 method=Transcode hls=1
+  pos=16588 dur=30025 vstatus=6
+  ```
+- HLS seek to 15 s (earlier run): `pos=15692` after seeking.
+- Full screen indicator (`--indicator-test`):
+  ```
+  INDICATOR fullScreen=1 before=1 after=0
+  INDICATOR PASSED
+  ```
 
 ## Pending: on-device install
 

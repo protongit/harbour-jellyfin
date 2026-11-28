@@ -55,13 +55,14 @@ ApplicationWindow {
     }
 
     // Real playback check: start the demo movie and expose its state.
-    function openPlayTest(useStatic, itemId, forceTranscode) {
+    function openPlayTest(useStatic, itemId, forceTranscode, startTicks) {
         pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
             itemId: itemId && itemId.length > 0 ? itemId : "c541e7545e58b28cd4d0da7aac89d7e8",
             name: "Play test",
             loadMedia: true,
             forceStatic: useStatic === true,
-            forceTranscodeOnce: forceTranscode === true
+            forceTranscodeOnce: forceTranscode === true,
+            startPositionTicks: startTicks || 0
         })
     }
 

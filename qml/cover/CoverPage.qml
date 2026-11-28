@@ -5,7 +5,7 @@ CoverBackground {
     id: cover
 
     function videoActive() { return jf.videoActive }
-    function audioActive() { return !Playback.active && jf.audioActive }
+    function audioActive() { return !jf.videoActive && jf.audioActive }
     function playing() {
         return videoActive() ? jf.videoState === 1 : jf.audioState === 1
     }

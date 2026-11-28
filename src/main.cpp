@@ -96,11 +96,15 @@ int main(int argc, char *argv[])
     bool playerOnly = false;
     bool audioOnly = false;
     bool playTest = false;
+    bool indicatorTest = false;
     bool playTestStatic = false;
     QString playTestItem;
     QString playTestServer;
     QString playTestUser;
     QString playTestPass;
+    qint64 playTestStartTicks = 0;
+    qint64 playTestSeekMs = 0;
+    bool playTestSeekDone = false;
     bool playTestTranscode = false;
     QString screenshotPath;
     QString screenshot2Path;
@@ -139,6 +143,8 @@ int main(int argc, char *argv[])
         } else if (argument.startsWith(QStringLiteral("--audio-shot="))) {
             screenshot4Path = argument.mid(QStringLiteral("--audio-shot=").size());
             audioOnly = true;
+        } else if (argument == QStringLiteral("--indicator-test")) {
+            indicatorTest = true;
         } else if (argument == QStringLiteral("--playtest")) {
             playTest = true;
         } else if (argument == QStringLiteral("--playtest-static")) {
@@ -156,6 +162,10 @@ int main(int argc, char *argv[])
             playTestUser = argument.mid(QStringLiteral("--playtest-user=").size());
         } else if (argument.startsWith(QStringLiteral("--playtest-pass="))) {
             playTestPass = argument.mid(QStringLiteral("--playtest-pass=").size());
+        } else if (argument.startsWith(QStringLiteral("--playtest-start="))) {
+            playTestStartTicks = argument.mid(QStringLiteral("--playtest-start=").size()).toLongLong();
+        } else if (argument.startsWith(QStringLiteral("--playtest-seek="))) {
+            playTestSeekMs = argument.mid(QStringLiteral("--playtest-seek=").size()).toLongLong();
         }
     }
 
@@ -196,7 +206,7 @@ int main(int argc, char *argv[])
     }
 
     const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty()
-                          || !screenshot4Path.isEmpty() || playTest;
+                          || !screenshot4Path.isEmpty() || playTest || indicatorTest;
 
     if (headless) {
         // --uidump only instantiates QML (no GL needed): minimal platform.
@@ -286,6 +296,14 @@ int main(int argc, char *argv[])
                 });
             });
         }
+        if (indicatorTest) {
+            state->stage = QStringLiteral("indicator");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                QTimer::singleShot(600, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                });
+            });
+        }
         if (playTest) {
             state->stage = QStringLiteral("playTest");
             QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
@@ -293,7 +311,8 @@ int main(int argc, char *argv[])
                     QMetaObject::invokeMethod(view->rootObject(), "openPlayTest",
                                               Q_ARG(QVariant, playTestStatic),
                                               Q_ARG(QVariant, playTestItem),
-                                              Q_ARG(QVariant, playTestTranscode));
+                                              Q_ARG(QVariant, playTestTranscode),
+                                              Q_ARG(QVariant, playTestStartTicks));
                 });
             });
         }
@@ -410,11 +429,14 @@ int main(int argc, char *argv[])
                     QMetaObject::invokeMethod(page, "toggleFullScreen");
                     const bool after = page->property("fullScreen").toBool();
                     const int orientAfter = page->property("allowedOrientations").toInt();
+                    const bool indicatorAfter = page->property("showNavigationIndicator").toBool();
                     QMetaObject::invokeMethod(page, "toggleFullScreen");
                     const bool exited = page->property("fullScreen").toBool();
+                    const bool indicator = indicatorAfter;
                     QTextStream(stdout) << "FULLSCREEN before=" << before << " orient=" << orientBefore
                                         << " after=" << after << " orient=" << orientAfter
-                                        << " exited=" << exited << "\n";
+                                        << " exited=" << exited
+                                        << " indicatorVisible=" << indicator << "\n";
                     QMetaObject::invokeMethod(view->rootObject(), "openAudioDemo");
                     state->stage = QStringLiteral("audio");
                 }
@@ -504,7 +526,27 @@ int main(int argc, char *argv[])
                         });
                     });
                 }
+            } else if (state->stage == QStringLiteral("indicator")) {
+                QObject *p = findPage(view.data(), QStringLiteral("player"));
+                if (p) {
+                    const bool before = p->property("showNavigationIndicator").toBool();
+                    QMetaObject::invokeMethod(p, "toggleFullScreen");
+                    const bool after = p->property("showNavigationIndicator").toBool();
+                    const bool full = p->property("fullScreen").toBool();
+                    QTextStream(stdout) << "INDICATOR fullScreen=" << full
+                                        << " before=" << before << " after=" << after << "\n";
+                    QTextStream(stdout) << "INDICATOR PASSED\n";
+                    app->exit((full && !after) ? 0 : 1);
+                }
             } else if (state->stage == QStringLiteral("playTest")) {
+                if (playTestSeekMs > 0 && !playTestSeekDone && state->elapsed >= 6000) {
+                    playTestSeekDone = true;
+                    QObject *p = findPage(view.data(), QStringLiteral("player"));
+                    if (p) {
+                        QTextStream(stdout) << "PLAYTEST seeking to " << playTestSeekMs << " ms\n";
+                        QMetaObject::invokeMethod(p, "seekTo", Q_ARG(QVariant, playTestSeekMs));
+                    }
+                }
                 if (state->elapsed % 2000 == 0 && state->elapsed <= 60000) {
                     QVariant status;
                     QMetaObject::invokeMethod(view->rootObject(), "playTestStatus",

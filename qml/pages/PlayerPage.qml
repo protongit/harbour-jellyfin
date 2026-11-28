@@ -7,6 +7,7 @@ Page {
     objectName: "player"
     allowedOrientations: fullScreen ? Orientation.Landscape : Orientation.All
     backgroundColor: "black"
+    showNavigationIndicator: !fullScreen
 
     property string itemId: ""
     property string mediaSourceId: ""
@@ -53,17 +54,13 @@ Page {
     }
 
     function positionMs() {
-        if (playingMethod === "DirectPlay")
-            return mp.position
-        return mp.position + offsetTicks / 10000
+        return mp.position
     }
 
     function durationMs() {
         if (mediaDurationTicks > 0)
             return mediaDurationTicks / 10000
-        if (playingMethod === "DirectPlay")
-            return mp.duration
-        return mp.duration > 0 ? mp.duration + offsetTicks / 10000 : 0
+        return mp.duration
     }
 
     function hasNext() {
@@ -152,13 +149,18 @@ Page {
         playSessionId = ""
         offsetTicks = 0
         jf.setPlaybackContext("", playingMethod)
+        queueResumeSeek(startTicks)
+        sourceUrl = jf.videoUrlStatic(itemId, mediaSourceId)
+        publish()
+    }
+
+    function queueResumeSeek(startTicks) {
+        offsetTicks = 0
         if (startTicks > 0) {
             pendingSeekMs = Math.round(startTicks / 10000)
             didPendingSeek = false
+            pendingSeekTimer.restart()
         }
-        sourceUrl = jf.videoUrlStatic(itemId, mediaSourceId)
-        mp.play()
-        publish()
     }
 
     function applyPlaybackInfo(info, startTicks) {
@@ -196,21 +198,14 @@ Page {
         page.debugInfo += " method=" + method + " hls=" + (url.indexOf(".m3u8") >= 0 ? 1 : 0)
         jf.setPlaybackContext(playSessionId, method)
 
-        if (method === "DirectPlay") {
-            offsetTicks = 0
-            if (startTicks > 0) {
-                pendingSeekMs = Math.round(startTicks / 10000)
-                didPendingSeek = false
-            }
-        } else {
-            offsetTicks = startTicks
+        queueResumeSeek(startTicks)
+        if (method !== "DirectPlay") {
             // Report the session before the transcoder starts serving HLS.
-            jf.reportStart(itemId, mediaSourceId, Math.round(startTicks))
+            jf.reportStart(itemId, mediaSourceId, 0)
             reportedStart = true
         }
 
         sourceUrl = url
-        mp.play()
         publish()
     }
 
@@ -222,14 +217,19 @@ Page {
     }
 
     function seekTo(ms) {
-        if (playingMethod === "DirectPlay") {
-            mp.seek(Math.max(0, ms))
+        var target = Math.max(0, ms)
+        if (mp.seekable) {
+            mp.seek(target)
+            // Re-assert once in case the demuxer was not ready yet.
+            pendingSeekMs = target
+            didPendingSeek = false
+            pendingSeekTimer.restart()
             controlsTimer.restart()
             return
         }
         jf.reportStopped(itemId, mediaSourceId, Math.round(positionMs()) * 10000)
         reportedStart = false
-        offsetTicks = Math.max(0, ms) * 10000
+        offsetTicks = target * 10000
         preparePlayback(offsetTicks)
         controlsTimer.restart()
     }
@@ -377,7 +377,7 @@ Page {
     MediaPlayer {
         id: mp
         source: page.sourceUrl
-        autoPlay: page.autoStart
+        autoPlay: false
 
         onPlaybackStateChanged: {
             if (playbackState === MediaPlayer.PlayingState) {
@@ -399,17 +399,22 @@ Page {
                 stallTimer.stop()
                 if (page.errorText.length > 0)
                     page.errorText = ""
+                if (page.pendingSeekMs >= 0 && Math.abs(position - page.pendingSeekMs) < 2000) {
+                    page.pendingSeekMs = -1
+                    pendingSeekTimer.stop()
+                }
             }
             page.updateSubtitle()
             page.publish()
         }
 
         onStatusChanged: {
-            if (status === MediaPlayer.Loaded && page.pendingSeekMs >= 0
-                    && !page.didPendingSeek) {
-                page.didPendingSeek = true
-                mp.seek(page.pendingSeekMs)
-                page.pendingSeekMs = -1
+            if (status === MediaPlayer.Loaded) {
+                if (page.pendingSeekMs >= 0 && !page.didPendingSeek) {
+                    page.didPendingSeek = true
+                    mp.seek(page.pendingSeekMs)
+                }
+                mp.play()
             }
             if (status === MediaPlayer.EndOfMedia && page.reportedStart) {
                 jf.reportStopped(page.itemId, page.mediaSourceId,
@@ -426,6 +431,17 @@ Page {
             page.errorText = errorString
             jf.setDisplayBlanking(false)
             page.publish()
+        }
+    }
+
+    // The demuxer may not be seekable at Loaded; re-assert the seek shortly
+    // after (used for both resume and slider seeks).
+    Timer {
+        id: pendingSeekTimer
+        interval: 1200
+        onTriggered: {
+            if (page.pendingSeekMs >= 0 && page.pendingSeekMs - mp.position > 1500)
+                mp.seek(page.pendingSeekMs)
         }
     }
 

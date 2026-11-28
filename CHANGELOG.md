@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.2
+
+- Seek and resume fixed: the player now loads the media, applies the start
+  position and only then starts playback (no more starting from the
+  beginning). Client-side seeking works for both DirectPlay and HLS; the
+  slider jumps to the requested position.
+- Full screen hides the Sailfish back-navigation glow (the top-left
+  indicator) via `showNavigationIndicator`.
+- Fix: leftover reference to the removed Playback singleton in the cover.
+- Test harness: `--playtest-start`, `--playtest-seek`, `--indicator-test`.
+
 ## 0.6.1
 
 - DirectPlay stall detection is faster and remembers the failure: a direct
