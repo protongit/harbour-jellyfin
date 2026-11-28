@@ -2,6 +2,7 @@
 
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusPendingCall>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -189,7 +190,8 @@ void JellyfinClient::login(const QString &serverUrl, const QString &username, co
             }
             m_token = token;
             m_userId = user.value(QStringLiteral("Id")).toString();
-            m_username = user.value(QStringLiteral("Name")).toString(username);
+            const QString name = user.value(QStringLiteral("Name")).toString();
+            m_username = name.isEmpty() ? username : name;
 
             QSettings settings(settingsPath(), QSettings::IniFormat);
             settings.setValue(QStringLiteral("serverUrl"), m_serverUrl);
