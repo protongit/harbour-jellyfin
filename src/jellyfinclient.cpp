@@ -4,6 +4,7 @@
 #include <QDBusInterface>
 #include <QDBusPendingCall>
 #include <QDir>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
