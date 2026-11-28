@@ -31,14 +31,14 @@ Page {
             }
         })
         jf.get("/Users/" + jf.userId + "/Items/Resume",
-               { Limit: 12, MediaTypes: "Video", Fields: "PrimaryImageAspectRatio,SeriesName" },
+               { Limit: 12, MediaTypes: "Video", Fields: "PrimaryImageAspectRatio,SeriesName,UserData" },
                function(error, data) {
             if (!error)
                 resumeItems = data.Items || []
         })
         // /Items/Latest returns a bare JSON array, not an {Items: [...]} object.
         jf.get("/Users/" + jf.userId + "/Items/Latest",
-               { Limit: 16, Fields: "PrimaryImageAspectRatio,SeriesName,ProductionYear" },
+               { Limit: 16, Fields: "PrimaryImageAspectRatio,SeriesName,ProductionYear,UserData" },
                function(error, data) {
             if (!error)
                 latestItems = data || []
@@ -133,6 +133,7 @@ Page {
                         PosterImage {
                             width: parent.width
                             height: Math.round(Theme.itemSizeExtraLarge * 1.2)
+                            fillMode: Image.PreserveAspectFit
                             sourceUrl: jf.imageUrl(modelData.Id, "Primary", 320,
                                                    (modelData.ImageTags && modelData.ImageTags.Primary) || "")
                             fallbackText: modelData.Name ? modelData.Name.charAt(0) : "?"
@@ -160,6 +161,24 @@ Page {
                             font.pixelSize: Theme.fontSizeExtraSmall
                             truncationMode: TruncationMode.Fade
                             color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: Theme.paddingMedium
+                        width: Theme.itemSizeExtraSmall
+                        height: width
+                        radius: width / 2
+                        color: Theme.rgba(Theme.highlightColor, 0.9)
+                        visible: !!(modelData.UserData && modelData.UserData.Played)
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            color: "black"
+                            font.pixelSize: Theme.fontSizeSmall
                         }
                     }
 
@@ -195,6 +214,7 @@ Page {
                         PosterImage {
                             width: parent.width
                             height: Math.round(Theme.itemSizeExtraLarge * 1.2)
+                            fillMode: Image.PreserveAspectFit
                             sourceUrl: jf.imageUrl(modelData.Id, "Primary", 320,
                                                    (modelData.ImageTags && modelData.ImageTags.Primary) || "")
                             fallbackText: modelData.Name ? modelData.Name.charAt(0) : "?"
@@ -215,6 +235,24 @@ Page {
                             font.pixelSize: Theme.fontSizeExtraSmall
                             color: Theme.secondaryColor
                             truncationMode: TruncationMode.Fade
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: Theme.paddingMedium
+                        width: Theme.itemSizeExtraSmall
+                        height: width
+                        radius: width / 2
+                        color: Theme.rgba(Theme.highlightColor, 0.9)
+                        visible: !!(modelData.UserData && modelData.UserData.Played)
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            color: "black"
+                            font.pixelSize: Theme.fontSizeSmall
                         }
                     }
 

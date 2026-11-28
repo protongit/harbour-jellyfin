@@ -14,13 +14,14 @@ Page {
     property var children: []
     property string childType: ""
     property bool loading: true
+    property bool played: false
     property string errorText: ""
 
     function load() {
         loading = true
         errorText = ""
         jf.get("/Users/" + jf.userId + "/Items/" + itemId,
-               { Fields: "Overview,ProductionYear,RunTimeTicks,Genres,MediaSources,UserData,SeriesName,SeasonName,IndexNumber,ParentIndexNumber,Artists,AlbumArtist,AlbumId,AlbumPrimaryImageTag,SeriesId,SeriesPrimaryImageTag" },
+               { Fields: "Overview,ProductionYear,RunTimeTicks,Genres,MediaSources,UserData,SeriesName,SeasonName,IndexNumber,ParentIndexNumber,Artists,AlbumArtist,AlbumId,AlbumPrimaryImageTag,SeriesId,SeriesPrimaryImageTag,People,Studios,CommunityRating,OfficialRating,Taglines,PremiereDate,Status,ChildCount,RecursiveItemCount" },
                function(error, data) {
             loading = false
             if (error) {
@@ -28,6 +29,7 @@ Page {
                 return
             }
             item = data
+            played = !!(data.UserData && data.UserData.Played)
             loadChildren()
         })
     }
@@ -99,6 +101,8 @@ Page {
                 itemId: item.Id,
                 mediaSourceId: mediaSourceId(),
                 name: item.Name || "",
+                mediaStreams: (item.MediaSources && item.MediaSources.length > 0
+                               && item.MediaSources[0].MediaStreams) || [],
                 startPositionTicks: position
             })
         }
@@ -116,13 +120,13 @@ Page {
     }
 
     function togglePlayed() {
-        var played = item.UserData ? !!item.UserData.Played : false
         jf.setPlayed(itemId, !played, function(error) {
             if (!error) {
+                played = !played
                 var updated = item
                 if (!updated.UserData)
                     updated.UserData = {}
-                updated.UserData.Played = !played
+                updated.UserData.Played = played
                 item = updated
             }
         })
@@ -135,6 +139,37 @@ Page {
         if (minutes >= 60)
             return Math.floor(minutes / 60) + " h " + (minutes % 60) + " min"
         return minutes + " min"
+    }
+
+    function peopleOfType(type) {
+        var names = []
+        var people = item.People || []
+        for (var i = 0; i < people.length && names.length < 6; ++i)
+            if (people[i].Type === type)
+                names.push(people[i].Name)
+        return names.join(", ")
+    }
+
+    function ratingText() {
+        var parts = []
+        if (item.CommunityRating)
+            parts.push("★ " + item.CommunityRating.toFixed(1))
+        if (item.OfficialRating)
+            parts.push(item.OfficialRating)
+        return parts.join(" · ")
+    }
+
+    function childCountText() {
+        var type = item.Type || ""
+        if (type === "Series" && item.RecursiveItemCount)
+            return qsTr("%1 episodes").arg(item.RecursiveItemCount)
+        if (type === "Season" && item.ChildCount)
+            return qsTr("%1 episodes").arg(item.ChildCount)
+        if (type === "MusicAlbum" && item.ChildCount)
+            return qsTr("%1 tracks").arg(item.ChildCount)
+        if (type === "MusicArtist" && item.RecursiveItemCount)
+            return qsTr("%1 tracks").arg(item.RecursiveItemCount)
+        return ""
     }
 
     function subtitleText() {
@@ -217,7 +252,7 @@ Page {
             MenuItem { text: qsTr("Refresh"); onClicked: page.load() }
             MenuItem {
                 visible: page.isVideo()
-                text: (page.item.UserData && page.item.UserData.Played) ? qsTr("Mark unwatched") : qsTr("Mark watched")
+                text: page.played ? qsTr("Mark unwatched") : qsTr("Mark watched")
                 onClicked: page.togglePlayed()
             }
         }
@@ -261,7 +296,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                visible: page.isVideo() && item.UserData && item.UserData.Played
+                visible: page.isVideo() && page.played
                 text: qsTr("✓ Watched")
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeSmall
@@ -311,11 +346,69 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
+                visible: (item.Taglines || []).length > 0
+                text: (item.Taglines || [])[0] || ""
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                font.italic: true
+                color: Theme.secondaryColor
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                visible: page.ratingText().length > 0 || page.childCountText().length > 0
+                text: [page.ratingText(), page.childCountText()].filter(function(s) { return s.length > 0 }).join(" · ")
+                color: Theme.highlightColor
+                font.pixelSize: Theme.fontSizeSmall
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
                 visible: (item.Overview || "").length > 0
                 text: item.Overview || ""
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.primaryColor
+            }
+
+            SectionHeader {
+                visible: page.peopleOfType("Director").length > 0
+                         || page.peopleOfType("Actor").length > 0
+                         || (item.Studios || []).length > 0
+                         || (item.PremiereDate || "").length > 0
+                text: qsTr("Details")
+            }
+
+            DetailItem {
+                label: qsTr("Director")
+                value: page.peopleOfType("Director")
+                visible: value.length > 0
+            }
+
+            DetailItem {
+                label: qsTr("Cast")
+                value: page.peopleOfType("Actor")
+                visible: value.length > 0
+            }
+
+            DetailItem {
+                label: qsTr("Studio")
+                value: (item.Studios || []).map(function(s) { return s.Name }).join(", ")
+                visible: value.length > 0
+            }
+
+            DetailItem {
+                label: qsTr("Premiere")
+                value: (item.PremiereDate || "").substring(0, 10)
+                visible: value.length > 0
+            }
+
+            DetailItem {
+                label: qsTr("Status")
+                value: item.Status || ""
+                visible: value.length > 0
             }
 
             SectionHeader {

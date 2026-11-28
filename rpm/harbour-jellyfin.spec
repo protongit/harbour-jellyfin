@@ -1,6 +1,6 @@
 Name:       harbour-jellyfin
 Summary:    Jellyfin media server client
-Version:    0.3.1
+Version:    0.4.0
 Release:    1
 License:    MIT
 URL:        https://github.com/protongit/harbour-jellyfin

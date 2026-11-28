@@ -4,7 +4,9 @@ X-Nemo-Application-Type=silica-qt5
 Icon=harbour-jellyfin
 Exec=harbour-jellyfin
 Name=Jellyfin
+Name[es]=Jellyfin
 Comment=Browse and play media from your Jellyfin server
+Comment[es]=Explora y reproduce tu servidor Jellyfin
 Categories=AudioVideo;Player;
 
 [X-Sailjail]

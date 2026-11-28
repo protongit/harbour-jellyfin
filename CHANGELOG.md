@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0
+
+- Watched state: reliable `played` property, "✓ Watched" indicator on the
+  item page and watched badges on library posters and home rows; the
+  pull-down menu now toggles Mark watched / Mark unwatched correctly.
+- Audio during video playback: default stream is now an MP4 remux with
+  video copy + AAC audio conversion (fixes silent playback with AC3/EAC3
+  and other unsupported audio codecs); full H.264/AAC transcode remains
+  as the forced option.
+- Resume actually resumes: `StartTimeTicks` server-side offset, also used
+  for seeking (slider reloads the stream at the requested position).
+- Audio track and subtitle selection dialog in the player; SRT subtitles
+  rendered as an outline overlay synced to playback position.
+- Richer item pages: tagline, community/official rating, episode/track
+  counts, director, cast, studio, premiere date and series status.
+- Home posters shown complete (PreserveAspectFit); library grid uses the
+  2:3 poster ratio.
+- Playback error hint disappears once playback starts; the buffering
+  spinner hides while playing (also with transcoding).
+- Full screen icon redrawn with the visual weight of the theme icons.
+- English and Spanish UI (Qt Linguist catalogues, system locale).
+
 ## 0.3.1
 
 - Native on-device screenshots in the README (home, library, player with

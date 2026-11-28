@@ -7,3 +7,5 @@ RPMS/
 .run/
 documentation.list
 *.tar.bz2*.core
+translations/*.qm
+translations/harbour-jellyfin.ts

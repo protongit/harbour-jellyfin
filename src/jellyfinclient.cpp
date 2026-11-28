@@ -21,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.3.1");
+const QString kClientVersion = QStringLiteral("0.4.0");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -412,21 +412,62 @@ QString JellyfinClient::imageUrl(const QString &itemId, const QString &imageType
 
 QString JellyfinClient::videoUrl(const QString &itemId, const QString &mediaSourceId) const
 {
+    return videoUrl(itemId, mediaSourceId, -1, 0);
+}
+
+QString JellyfinClient::videoUrl(const QString &itemId, const QString &mediaSourceId,
+                                 int audioStreamIndex, qint64 startTimeTicks) const
+{
     if (m_serverUrl.isEmpty() || itemId.isEmpty())
         return QString();
     QString url;
     if (m_transcode) {
-        // H.264/AAC in MP4: safest for the device GStreamer pipeline.
+        // Full H.264/AAC transcode: safest for unsupported video codecs.
         url = QStringLiteral("%1/Videos/%2/stream.mp4?static=false&videoCodec=h264&audioCodec=aac")
                   .arg(m_serverUrl, itemId);
     } else {
-        url = QStringLiteral("%1/Videos/%2/stream?static=true").arg(m_serverUrl, itemId);
+        // Remux: copy the video stream, convert audio to AAC. Fixes silent
+        // playback when the source audio codec (AC3/EAC3/...) is unsupported.
+        url = QStringLiteral("%1/Videos/%2/stream.mp4?static=false&AllowVideoStreamCopy=true&AllowAudioStreamCopy=false&audioCodec=aac")
+                  .arg(m_serverUrl, itemId);
     }
+    if (audioStreamIndex >= 0)
+        url += QStringLiteral("&AudioStreamIndex=%1").arg(audioStreamIndex);
+    if (startTimeTicks > 0)
+        url += QStringLiteral("&StartTimeTicks=%1").arg(startTimeTicks);
     if (!mediaSourceId.isEmpty())
         url += QStringLiteral("&mediaSourceId=%1").arg(mediaSourceId);
     if (!m_token.isEmpty())
         url += QStringLiteral("&api_key=%1").arg(m_token);
     return url;
+}
+
+void JellyfinClient::getText(const QString &path, const QJSValue &callback)
+{
+    QJSValue cb = callback;
+    QUrl url(m_serverUrl + path);
+    QUrlQuery urlQuery;
+    if (!m_token.isEmpty())
+        urlQuery.addQueryItem(QStringLiteral("api_key"), m_token);
+    url.setQuery(urlQuery);
+    QNetworkRequest request;
+    request.setUrl(url);
+    request.setRawHeader(QByteArrayLiteral("Authorization"), authHeader());
+    QNetworkReply *reply = m_nam->get(request);
+    QTimer::singleShot(30000, reply, SLOT(abort()));
+    connect(reply, &QNetworkReply::finished, this, [reply, cb, this]() {
+        reply->deleteLater();
+        QString error;
+        if (reply->error() != QNetworkReply::NoError)
+            error = reply->errorString();
+        const QString text = QString::fromUtf8(reply->readAll());
+        if (cb.isCallable()) {
+            QJSValue err = error.isEmpty() ? QJSValue(QJSValue::NullValue) : QJSValue(error);
+            QJSValue result = m_engine ? m_engine->toScriptValue(text) : QJSValue(text);
+            QJSValue c = cb;
+            c.call(QJSValueList() << err << result);
+        }
+    });
 }
 
 QString JellyfinClient::audioUrl(const QString &itemId, const QString &mediaSourceId) const

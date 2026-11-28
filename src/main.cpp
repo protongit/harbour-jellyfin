@@ -1,4 +1,6 @@
 #include <QtQuick>
+#include <QTranslator>
+#include <QLocale>
 
 #include <sailfishapp.h>
 
@@ -184,6 +186,12 @@ int main(int argc, char *argv[])
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->setResizeMode(QQuickView::SizeRootObjectToView);
+
+    QTranslator translator;
+    if (translator.load(QLocale(), QStringLiteral("harbour-jellyfin"),
+                        QStringLiteral("_"),
+                        SailfishApp::pathTo(QStringLiteral("translations")).toLocalFile()))
+        app->installTranslator(&translator);
 
     if (headless) {
         // SailfishApp routes Qt messages to the journal; make them visible.

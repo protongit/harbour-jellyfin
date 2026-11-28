@@ -63,7 +63,10 @@ public:
 
     Q_INVOKABLE QString imageUrl(const QString &itemId, const QString &imageType, int maxWidth, const QString &tag) const;
     Q_INVOKABLE QString videoUrl(const QString &itemId, const QString &mediaSourceId) const;
+    Q_INVOKABLE QString videoUrl(const QString &itemId, const QString &mediaSourceId,
+                                 int audioStreamIndex, qint64 startTimeTicks) const;
     Q_INVOKABLE QString audioUrl(const QString &itemId, const QString &mediaSourceId) const;
+    Q_INVOKABLE void getText(const QString &path, const QJSValue &callback);
 
     Q_INVOKABLE void reportStart(const QString &itemId, const QString &mediaSourceId, qint64 positionTicks);
     Q_INVOKABLE void reportProgress(const QString &itemId, const QString &mediaSourceId, qint64 positionTicks, bool paused);

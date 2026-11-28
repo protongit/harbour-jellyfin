@@ -77,7 +77,7 @@ Page {
 
         property int columns: Math.max(2, Math.floor(width / (Theme.itemSizeLarge * 2)))
         cellWidth: Math.floor(width / columns)
-        cellHeight: Math.round(cellWidth * 1.45) + Theme.itemSizeSmall
+        cellHeight: Math.round(cellWidth * 1.5) + Theme.itemSizeSmall
 
         model: ListModel { id: itemsModel }
 
@@ -116,6 +116,24 @@ Page {
                     font.pixelSize: Theme.fontSizeExtraSmall
                     color: Theme.secondaryColor
                     truncationMode: TruncationMode.Fade
+                }
+            }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Theme.paddingSmall
+                width: Theme.itemSizeExtraSmall
+                height: width
+                radius: width / 2
+                color: Theme.rgba(Theme.highlightColor, 0.9)
+                visible: !!(model.item.UserData && model.item.UserData.Played)
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "✓"
+                    color: "black"
+                    font.pixelSize: Theme.fontSizeSmall
                 }
             }
         }

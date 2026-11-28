@@ -14,9 +14,12 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 - Item details: overview, year, runtime, genres, watched state.
 - Video playback with seek bar, play/pause, resume position and display
   blanking prevention; optional forced H.264/AAC transcoding for formats the
-  device cannot decode directly.
+  device cannot decode directly. Default playback remuxes to MP4 with AAC
+  audio so unsupported audio codecs do not result in silent video.
+- Audio track and subtitle selection (SRT overlay) in the player.
 - Full screen video mode: landscape lock with all controls hidden; tap the
   video to bring the controls back.
+- English and Spanish UI, following the system locale.
 - Audio playback (direct stream or forced MP3 transcoding) with album art.
 - Background audio: the session lives in the backend, keeps playing across
   pages and while covered; the cover card shows the track and has a

@@ -1,6 +1,6 @@
 TARGET = harbour-jellyfin
 
-CONFIG += sailfishapp c++11 link_pkgconfig
+CONFIG += sailfishapp c++11 link_pkgconfig sailfishapp_i18n
 QT += quick network multimedia dbus
 
 # sailfishapp is added by the feature, but adding it explicitly avoids a
@@ -36,5 +36,7 @@ DISTFILES += \
     README.md \
     LICENSE \
     CHANGELOG.md
+
+TRANSLATIONS += translations/harbour-jellyfin-es.ts
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172 256x256

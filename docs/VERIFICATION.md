@@ -171,6 +171,17 @@ UIDUMP PASSED
   ("Now playing" with album art, real playback). `--audio-shot=` captures
   the audio page in a fresh window (early grabs are the reliable ones).
 
+## 0.4.0 additions (verified on device)
+
+- Spanish locale run (`LC_ALL=es_ES.UTF-8 --demo --uidump`) shows
+  "Continuar viendo", "Añadido recientemente", "Reproducir", "Reanudar",
+  "Reproducir álbum" and ends `UIDUMP PASSED`; English run unchanged.
+- Watched state round-trip checked against the API with curl
+  (`POST /Users/{id}/PlayedItems/{item}` → 200, `UserData.Played: true`).
+- Remux stream URL (`AllowVideoStreamCopy=true&AllowAudioStreamCopy=false&
+  audioCodec=aac`) and `StartTimeTicks` resume verified against the demo
+  server (HTTP 200).
+
 ## Pending: on-device install
 
 The device is reachable over SSH, but installing needs root via `devel-su`
