@@ -3,6 +3,7 @@
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusPendingCall>
+#include <QBuffer>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -89,7 +90,16 @@ void JellyfinClient::requestJson(const QString &method, const QString &path, con
     if (!body.isEmpty())
         request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
 
-    QNetworkReply *reply = m_nam->sendCustomRequest(request, method.toUtf8(), body);
+    // Qt 5.6 sendCustomRequest takes a QIODevice*, not a QByteArray.
+    QBuffer *buffer = nullptr;
+    if (!body.isEmpty()) {
+        buffer = new QBuffer;
+        buffer->setData(body);
+        buffer->open(QIODevice::ReadOnly);
+    }
+    QNetworkReply *reply = m_nam->sendCustomRequest(request, method.toUtf8(), buffer);
+    if (buffer)
+        buffer->setParent(reply);
     QTimer::singleShot(30000, reply, SLOT(abort()));
 
     connect(reply, &QNetworkReply::finished, this, [reply, done]() {
