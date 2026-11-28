@@ -12,12 +12,12 @@
 <context>
     <name>CoverPage</name>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="22"/>
+        <location filename="../qml/cover/CoverPage.qml" line="30"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="134"/>
+        <location filename="../qml/cover/CoverPage.qml" line="155"/>
         <source>Not connected</source>
         <translation>Sin conexión</translation>
     </message>
@@ -219,37 +219,37 @@
 <context>
     <name>PlayerPage</name>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="483"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="491"/>
         <source>The video is taking too long to start. The codec or format may not be supported by this device.</source>
         <translation>El vídeo tarda demasiado en empezar. Puede que este dispositivo no admita el códec o el formato.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="524"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="532"/>
         <source>If direct playback fails, enable forced transcoding in Settings.</source>
         <translation>Si la reproducción directa falla, activa la transcodificación forzada en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="536"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="544"/>
         <source>Retry with transcoding</source>
         <translation>Reintentar con transcodificación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="716"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="724"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="725"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="745"/>
         <source>Audio track</source>
         <translation>Pista de audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="737"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="757"/>
         <source>Subtitles</source>
         <translation>Subtítulos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="739"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="759"/>
         <source>Off</source>
         <translation>Desactivados</translation>
     </message>

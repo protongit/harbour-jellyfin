@@ -1,5 +1,6 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
+import "../components"
 
 CoverBackground {
     id: cover
@@ -17,6 +18,13 @@ CoverBackground {
     }
     function title() {
         return videoActive() ? jf.videoTitle : jf.audioTitle
+    }
+    function artUrl() {
+        if (videoActive())
+            return jf.videoArtUrl
+        if (jf.audioActive)
+            return jf.imageUrl(jf.audioAlbumId || jf.audioItemId, "Primary", 400, "")
+        return ""
     }
     function subtitle() {
         return videoActive() ? qsTr("Video") : jf.audioArtist
@@ -61,11 +69,23 @@ CoverBackground {
         width: parent.width - 2 * Theme.paddingLarge
         spacing: Theme.paddingMedium
 
+        PosterImage {
+            objectName: "coverArt"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.round(parent.width * 0.58)
+            height: width
+            visible: cover.artUrl().length > 0
+            fillMode: Image.PreserveAspectCrop
+            sourceUrl: cover.artUrl()
+            fallbackText: "♪"
+        }
+
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.itemSizeSmall
             height: width
             radius: width / 5
+            visible: cover.artUrl().length === 0
             color: Theme.rgba(Theme.highlightColor, 0.35)
 
             Label {
@@ -81,6 +101,7 @@ CoverBackground {
             text: "Jellyfin"
             font.pixelSize: Theme.fontSizeMedium
             color: Theme.highlightColor
+            visible: cover.artUrl().length === 0
         }
 
         Label {

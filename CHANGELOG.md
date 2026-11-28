@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.3
+
+- Fixed the audio/subtitle dialog overlapping the Cancel/Apply buttons: the
+  content now lives in a SilicaFlickable anchored below the DialogHeader and
+  scrolls when needed.
+- Cover card shows the artwork: the video poster or the album cover is
+  displayed above the title/progress, so you can see what is playing when
+  the app is in the background.
+- Fix: leftover Playback singleton reference in the cover's audio branch.
+- Test modes: `--dialog-test` (geometry check) and `--cover-test` (inspects
+  the real cover window and its artwork).
+
 ## 0.6.2
 
 - Seek and resume fixed: the player now loads the media, applies the start

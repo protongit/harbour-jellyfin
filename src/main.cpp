@@ -97,6 +97,8 @@ int main(int argc, char *argv[])
     bool audioOnly = false;
     bool playTest = false;
     bool indicatorTest = false;
+    bool dialogTest = false;
+    bool coverTest = false;
     bool playTestStatic = false;
     QString playTestItem;
     QString playTestServer;
@@ -143,6 +145,10 @@ int main(int argc, char *argv[])
         } else if (argument.startsWith(QStringLiteral("--audio-shot="))) {
             screenshot4Path = argument.mid(QStringLiteral("--audio-shot=").size());
             audioOnly = true;
+        } else if (argument == QStringLiteral("--dialog-test")) {
+            dialogTest = true;
+        } else if (argument == QStringLiteral("--cover-test")) {
+            coverTest = true;
         } else if (argument == QStringLiteral("--indicator-test")) {
             indicatorTest = true;
         } else if (argument == QStringLiteral("--playtest")) {
@@ -206,7 +212,8 @@ int main(int argc, char *argv[])
     }
 
     const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty()
-                          || !screenshot4Path.isEmpty() || playTest || indicatorTest;
+                          || !screenshot4Path.isEmpty() || playTest || indicatorTest || dialogTest
+                          || coverTest;
 
     if (headless) {
         // --uidump only instantiates QML (no GL needed): minimal platform.
@@ -293,6 +300,22 @@ int main(int argc, char *argv[])
             QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
                 QTimer::singleShot(600, [&]() {
                     QMetaObject::invokeMethod(view->rootObject(), "openAudioDemoShot");
+                });
+            });
+        }
+        if (coverTest) {
+            state->stage = QStringLiteral("cover");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                QTimer::singleShot(600, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openCoverDemo");
+                });
+            });
+        }
+        if (dialogTest) {
+            state->stage = QStringLiteral("dialog");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                QTimer::singleShot(600, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openTracksDemo");
                 });
             });
         }
@@ -525,6 +548,65 @@ int main(int argc, char *argv[])
                             app->exit(saved ? 0 : 1);
                         });
                     });
+                }
+            } else if (state->stage == QStringLiteral("cover")) {
+                QObject *root = view->rootObject();
+                QObject *jfObj = view->rootContext()->contextProperty(QStringLiteral("jf")).value<QObject *>();
+                const bool videoActive = jfObj ? jfObj->property("videoActive").toBool() : false;
+                QObject *cover = root ? root->property("_coverObject").value<QObject *>() : nullptr;
+                QObject *art = cover ? cover->findChild<QObject *>(QStringLiteral("coverArt")) : nullptr;
+                if (videoActive && !state->shot3Done) {
+                    state->shot3Done = true;
+                    QTimer::singleShot(2000, [&]() {
+                        QObject *root2 = view->rootObject();
+                        QObject *jf2 = view->rootContext()->contextProperty(QStringLiteral("jf")).value<QObject *>();
+                        QObject *cover2 = root2 ? root2->property("_coverObject").value<QObject *>() : nullptr;
+                        QObject *art2 = cover2 ? cover2->findChild<QObject *>(QStringLiteral("coverArt")) : nullptr;
+                        QTextStream(stdout) << "COVER bridge active="
+                                            << (jf2 ? jf2->property("videoActive").toBool() : false)
+                                            << " cover=" << (cover2 != nullptr)
+                                            << " art=" << (art2 != nullptr) << "\n";
+                        bool ok = false;
+                        if (art2) {
+                            const QString src = art2->property("sourceUrl").toString();
+                            const bool vis = art2->property("visible").toBool();
+                            QTextStream(stdout) << "COVER source=" << src
+                                                << " visible=" << vis
+                                                << " width=" << art2->property("width").toReal() << "\n";
+                            ok = vis && !src.isEmpty();
+                        }
+                        QTextStream(stdout) << (ok ? "COVER PASSED\n" : "COVER FAILED\n");
+                        QCoreApplication::exit(ok ? 0 : 1);
+                    });
+                }
+            } else if (state->stage == QStringLiteral("dialog")) {
+                QObject *player = findPage(view.data(), QStringLiteral("player"));
+                if (player) {
+                    QMetaObject::invokeMethod(player, "openTracksDialog");
+                    QTimer::singleShot(900, [&]() {
+                        QObject *dlg = findPage(view.data(), QStringLiteral("tracksDialog"));
+                        QObject *header = dlg ? dlg->findChild<QObject *>(QStringLiteral("tracksHeader")) : nullptr;
+                        QObject *content = dlg ? dlg->findChild<QObject *>(QStringLiteral("tracksContent")) : nullptr;
+                        if (!dlg || !header || !content) {
+                            QTextStream(stdout) << "DIALOG missing parts dialog=" << (dlg != nullptr)
+                                                << " header=" << (header != nullptr)
+                                                << " content=" << (content != nullptr) << "\n";
+                            app->exit(1);
+                            return;
+                        }
+                        const qreal headerBottom = header->property("y").toReal()
+                                                 + header->property("height").toReal();
+                        const qreal contentTop = content->property("y").toReal();
+                        const qreal contentHeight = content->property("height").toReal();
+                        const bool ok = contentTop >= headerBottom - 1;
+                        QTextStream(stdout) << "DIALOG headerBottom=" << headerBottom
+                                            << " contentTop=" << contentTop
+                                            << " contentHeight=" << contentHeight
+                                            << " ok=" << ok << "\n";
+                        QTextStream(stdout) << (ok ? "DIALOG PASSED\n" : "DIALOG FAILED\n");
+                        app->exit(ok ? 0 : 1);
+                    });
+                    state->stage = QStringLiteral("dialogOpen");
                 }
             } else if (state->stage == QStringLiteral("indicator")) {
                 QObject *p = findPage(view.data(), QStringLiteral("player"));

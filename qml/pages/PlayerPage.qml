@@ -250,7 +250,7 @@ Page {
         if (typeof jf !== "undefined" && jf) {
             jf.setDisplayBlanking(false)
             jf.setPlaybackContext("", "DirectPlay")
-            jf.updateVideoSession("", false, 0, 0, 0, false, false)
+            jf.updateVideoSession("", "", false, 0, 0, 0, false, false)
         }
     }
 
@@ -264,7 +264,9 @@ Page {
     function publish() {
         var state = mp.playbackState === MediaPlayer.PlayingState ? 1
                   : (mp.playbackState === MediaPlayer.PausedState ? 2 : 0)
-        jf.updateVideoSession(page.name, loadMedia && page.itemId !== "", state,
+        jf.updateVideoSession(page.name,
+                              page.itemId !== "" ? jf.imageUrl(page.itemId, "Primary", 400, "") : "",
+                              loadMedia && page.itemId !== "", state,
                               Math.round(page.positionMs()), Math.round(page.durationMs()),
                               page.hasNext(), page.hasPrevious())
     }
@@ -273,6 +275,12 @@ Page {
         mp.stop()
         mp.source = ""
         controlsVisible = true
+    }
+
+    function openTracksDialog() {
+        tracksDialog.audioTracks = page.audioTracks()
+        tracksDialog.subTracks = page.subtitleTracks()
+        tracksDialog.open()
     }
 
     function audioTracks() {
@@ -594,11 +602,7 @@ Page {
                 id: tracksButton
                 visible: page.mediaStreams.length > 0
                 icon.source: "image://theme/icon-m-menu"
-                onClicked: {
-                    tracksDialog.audioTracks = page.audioTracks()
-                    tracksDialog.subTracks = page.subtitleTracks()
-                    tracksDialog.open()
-                }
+                onClicked: page.openTracksDialog()
             }
         }
     }
@@ -697,6 +701,7 @@ Page {
 
     Dialog {
         id: tracksDialog
+        objectName: "tracksDialog"
         property var audioTracks: []
         property var subTracks: []
 
@@ -713,9 +718,24 @@ Page {
             subBox.currentIndex = si
         }
 
-        DialogHeader { acceptText: qsTr("Apply") }
+        DialogHeader {
+            id: dialogHeader
+            objectName: "tracksHeader"
+            acceptText: qsTr("Apply")
+        }
+
+        SilicaFlickable {
+            id: dialogContent
+            objectName: "tracksContent"
+            anchors.top: dialogHeader.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            contentHeight: dialogColumn.height + Theme.paddingLarge * 2
 
         Column {
+            id: dialogColumn
+            y: Theme.paddingLarge
             width: parent.width
             spacing: Theme.paddingLarge
 
@@ -743,6 +763,9 @@ Page {
                     }
                 }
             }
+        }
+
+            VerticalScrollDecorator {}
         }
 
         onAccepted: {

@@ -54,6 +54,20 @@ ApplicationWindow {
         ], 0)
     }
 
+    function openTracksDemo() {
+        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
+            itemId: "00000000000000000000000000000000",
+            name: "Tracks test",
+            loadMedia: false,
+            autoStart: false,
+            mediaStreams: [
+                { Type: "Audio", Index: 1, DisplayTitle: "English AAC stereo" },
+                { Type: "Audio", Index: 2, DisplayTitle: "Spanish AAC stereo" },
+                { Type: "Subtitle", Index: 3, DisplayTitle: "English SRT" }
+            ]
+        })
+    }
+
     // Real playback check: start the demo movie and expose its state.
     function openPlayTest(useStatic, itemId, forceTranscode, startTicks) {
         pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
@@ -85,6 +99,15 @@ ApplicationWindow {
             return
         openAudioDemo()
         pageStack.push(Qt.resolvedUrl("pages/AudioPlayerPage.qml"))
+    }
+
+    // Test helper: publish a fake playing state and make Silica load the
+    // real cover window so the test can inspect it.
+    function openCoverDemo() {
+        jf.updateVideoSession("Caminandes: Llama Drama",
+                              jf.imageUrl("c541e7545e58b28cd4d0da7aac89d7e8", "Primary", 400, ""),
+                              true, 1, 30000, 90000, false, false)
+        _loadCover()
     }
 
     Timer { id: startTimer; interval: 0; onTriggered: jf.restoreSession() }

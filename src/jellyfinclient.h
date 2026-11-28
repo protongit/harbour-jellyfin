@@ -45,6 +45,7 @@ class JellyfinClient : public QObject
     // Video session bridge: the player page owns the media pipeline; these
     // properties let the cover show/control it while the app is covered.
     Q_PROPERTY(QString videoTitle READ videoTitle NOTIFY videoSessionChanged)
+    Q_PROPERTY(QString videoArtUrl READ videoArtUrl NOTIFY videoSessionChanged)
     Q_PROPERTY(bool videoActive READ videoActive NOTIFY videoSessionChanged)
     Q_PROPERTY(int videoState READ videoState NOTIFY videoSessionChanged)
     Q_PROPERTY(qint64 videoPosition READ videoPosition NOTIFY videoSessionChanged)
@@ -118,6 +119,7 @@ public:
     int audioQueueIndex() const { return m_audioQueueIndex; }
 
     QString videoTitle() const { return m_videoTitle; }
+    QString videoArtUrl() const { return m_videoArtUrl; }
     bool videoActive() const { return m_videoActive; }
     int videoState() const { return m_videoState; }
     qint64 videoPosition() const { return m_videoPosition; }
@@ -125,7 +127,8 @@ public:
     bool videoHasNext() const { return m_videoHasNext; }
     bool videoHasPrevious() const { return m_videoHasPrevious; }
 
-    Q_INVOKABLE void updateVideoSession(const QString &title, bool active, int state,
+    Q_INVOKABLE void updateVideoSession(const QString &title, const QString &artUrl,
+                                        bool active, int state,
                                         qint64 position, qint64 duration,
                                         bool hasNext, bool hasPrevious);
     Q_INVOKABLE void requestVideoToggle() { emit videoToggleRequested(); }
@@ -197,6 +200,7 @@ private:
     QVariantList m_audioQueue;
     int m_audioQueueIndex = -1;
     QString m_videoTitle;
+    QString m_videoArtUrl;
     bool m_videoActive = false;
     int m_videoState = 0;
     qint64 m_videoPosition = 0;

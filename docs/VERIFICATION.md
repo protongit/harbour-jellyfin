@@ -1,4 +1,4 @@
-# Verification (0.6.2)
+# Verification (0.6.3)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -295,6 +295,23 @@ Local Jellyfin with 30 s clips, aarch64 binary on the phone:
   INDICATOR fullScreen=1 before=1 after=0
   INDICATOR PASSED
   ```
+
+## 0.6.3: dialog layout and cover artwork (device evidence)
+
+- Tracks dialog geometry (`--dialog-test`):
+  ```
+  DIALOG headerBottom=206 contentTop=206 contentHeight=2066 ok=1
+  DIALOG PASSED
+  ```
+  The content starts exactly below the header and scrolls (no overlap with
+  Cancel/Apply).
+- Cover card (`--cover-test`, real Silica cover window):
+  ```
+  COVER bridge active=1 cover=1 art=1
+  COVER source=http://192.168.1.60:8096/Items/c541.../Images/Primary?maxWidth=400... visible=1 width=212
+  COVER PASSED
+  ```
+  Audio playback uses the same artwork component with the album image.
 
 ## Pending: on-device install
 
