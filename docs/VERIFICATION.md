@@ -1,4 +1,4 @@
-# Verification (0.3.0)
+# Verification (0.5.0)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -181,6 +181,24 @@ UIDUMP PASSED
 - Remux stream URL (`AllowVideoStreamCopy=true&AllowAudioStreamCopy=false&
   audioCodec=aac`) and `StartTimeTicks` resume verified against the demo
   server (HTTP 200).
+
+## 0.5.0 additions (verified on device)
+
+```
+FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
+AUDIO playing pos=172 title=Bend
+AUDIO next title=Thunderdays index=1
+AUDIO paused=2 active_after_stop=0
+UIDUMP PASSED
+```
+
+- Global video session + cover controls: cover binds to the `Playback`
+  singleton (video) and `jf.audio*` (audio), with progress and two cover
+  actions (play/pause, next/stop).
+- Queue advance verified live: playing "Bend" then `nextAudio()` switches
+  to "Thunderdays" (queue index 1).
+- Auto-advance setting persisted in `settings.ini` (`autoAdvance`,
+  default true), honoured by both sessions at EndOfMedia.
 
 ## Pending: on-device install
 

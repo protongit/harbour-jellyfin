@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+- Cover card shows what is playing (video or audio) with title, subtitle,
+  progress bar and time, plus cover actions: play/pause and next (or stop
+  when there is no next item).
+- Global video session (QML singleton `Playback`): video keeps playing
+  when the player page is closed or the app is covered.
+- Play queues: next/previous episode or track from the player controls,
+  with context from seasons, albums and playlists; automatic advance at
+  end of media.
+- Settings: new "Auto-advance" switch (persisted, on by default) to
+  control automatic next episode/track playback.
+- Player: stop button; prev/next buttons appear only when a queue exists.
+
 ## 0.4.0
 
 - Watched state: reliable `played` property, "✓ Watched" indicator on the

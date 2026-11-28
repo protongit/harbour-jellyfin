@@ -25,6 +25,7 @@ class JellyfinClient : public QObject
     Q_PROPERTY(bool ready READ ready NOTIFY sessionChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
+    Q_PROPERTY(bool autoAdvance READ autoAdvance WRITE setAutoAdvance NOTIFY autoAdvanceChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
 
     // Global audio session: keeps playing across pages and while covered.
@@ -36,6 +37,8 @@ class JellyfinClient : public QObject
     Q_PROPERTY(int audioState READ audioState NOTIFY audioStateChanged)
     Q_PROPERTY(qint64 audioPosition READ audioPosition NOTIFY audioPositionChanged)
     Q_PROPERTY(qint64 audioDuration READ audioDuration NOTIFY audioDurationChanged)
+    Q_PROPERTY(QVariantList audioQueue READ audioQueue NOTIFY audioQueueChanged)
+    Q_PROPERTY(int audioQueueIndex READ audioQueueIndex NOTIFY audioQueueChanged)
 
 public:
     explicit JellyfinClient(QObject *parent = nullptr);
@@ -49,6 +52,8 @@ public:
     bool busy() const { return m_busy; }
     bool transcode() const { return m_transcode; }
     void setTranscode(bool value);
+    bool autoAdvance() const { return m_autoAdvance; }
+    void setAutoAdvance(bool value);
     QString version() const;
 
     void setEngine(QJSEngine *engine) { m_engine = engine; }
@@ -82,6 +87,12 @@ public:
     Q_INVOKABLE void toggleAudio();
     Q_INVOKABLE void stopAudio();
     Q_INVOKABLE void seekAudio(qint64 positionMs);
+    Q_INVOKABLE void playAudioQueue(const QVariantList &items, int index);
+    Q_INVOKABLE void nextAudio();
+    Q_INVOKABLE void previousAudio();
+
+    QVariantList audioQueue() const { return m_audioQueue; }
+    int audioQueueIndex() const { return m_audioQueueIndex; }
 
     QString audioItemId() const { return m_audioItemId; }
     QString audioTitle() const { return m_audioTitle; }
@@ -102,12 +113,14 @@ signals:
     void serverInfoChanged();
     void busyChanged();
     void transcodeChanged();
+    void autoAdvanceChanged();
     void loginSucceeded();
     void loginFailed(const QString &message);
     void audioMetaChanged();
     void audioStateChanged();
     void audioPositionChanged();
     void audioDurationChanged();
+    void audioQueueChanged();
     void audioError(const QString &message);
 
 private:
@@ -129,6 +142,11 @@ private:
     qint64 m_audioStartTicks = 0;
     bool m_audioReported = false;
     QString m_audioErrorText;
+    QVariantList m_audioQueue;
+    int m_audioQueueIndex = -1;
+
+    QVariantMap normalizeAudioItem(const QVariantMap &raw) const;
+    void playQueueIndex(int index);
     QString m_serverUrl;
     QString m_username;
     QString m_userId;
@@ -138,6 +156,7 @@ private:
     QString m_serverVersion;
     bool m_busy = false;
     bool m_transcode = false;
+    bool m_autoAdvance = true;
 };
 
 #endif // JELLYFINCLIENT_H

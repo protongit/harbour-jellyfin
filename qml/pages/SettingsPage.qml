@@ -31,6 +31,13 @@ Page {
                 onClicked: jf.transcode = checked
             }
 
+            TextSwitch {
+                text: qsTr("Auto-advance")
+                description: qsTr("Automatically play the next episode or track when the current one ends.")
+                checked: jf.autoAdvance
+                onClicked: jf.autoAdvance = checked
+            }
+
             SectionHeader { text: qsTr("Session") }
 
             Button {

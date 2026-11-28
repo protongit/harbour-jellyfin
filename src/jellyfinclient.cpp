@@ -21,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.4.0");
+const QString kClientVersion = QStringLiteral("0.5.0");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -47,6 +47,7 @@ JellyfinClient::JellyfinClient(QObject *parent)
         settings.setValue(QStringLiteral("deviceId"), m_deviceId);
     }
     m_transcode = settings.value(QStringLiteral("transcode"), false).toBool();
+    m_autoAdvance = settings.value(QStringLiteral("autoAdvance"), true).toBool();
 
     m_audio->setNotifyInterval(1000);
     m_audioProgressTimer->setInterval(10000);
@@ -82,6 +83,8 @@ JellyfinClient::JellyfinClient(QObject *parent)
         if (status == QMediaPlayer::EndOfMedia && audioActive()) {
             reportStopped(m_audioItemId, m_audioMediaSourceId, m_audio->duration() * 10000);
             m_audioReported = false;
+            if (m_autoAdvance && m_audioQueueIndex + 1 < m_audioQueue.size())
+                nextAudio();
         }
     });
     connect(m_audio, static_cast<void (QMediaPlayer::*)(QMediaPlayer::Error)>(&QMediaPlayer::error),
@@ -114,26 +117,92 @@ qint64 JellyfinClient::audioDuration() const
     return m_audio->duration();
 }
 
-void JellyfinClient::playAudio(const QString &itemId, const QString &mediaSourceId,
-                               const QString &title, const QString &artist,
-                               const QString &albumId, qint64 positionTicks)
+QVariantMap JellyfinClient::normalizeAudioItem(const QVariantMap &raw) const
 {
+    QVariantMap n;
+    n.insert(QStringLiteral("Id"), raw.value(QStringLiteral("Id")));
+    n.insert(QStringLiteral("Name"), raw.value(QStringLiteral("Name")));
+    QStringList artists;
+    const QVariantList artistList = raw.value(QStringLiteral("Artists")).toList();
+    for (const QVariant &a : artistList)
+        artists << a.toString();
+    n.insert(QStringLiteral("ArtistText"), artists.join(QStringLiteral(", ")));
+    n.insert(QStringLiteral("AlbumId"), raw.value(QStringLiteral("AlbumId")));
+    const QVariantList sources = raw.value(QStringLiteral("MediaSources")).toList();
+    n.insert(QStringLiteral("MediaSourceId"),
+             sources.isEmpty() ? QVariant() : sources.first().toMap().value(QStringLiteral("Id")));
+    return n;
+}
+
+void JellyfinClient::playAudioQueue(const QVariantList &items, int index)
+{
+    if (items.isEmpty())
+        return;
+    QVariantList queue;
+    for (const QVariant &it : items)
+        queue.append(normalizeAudioItem(it.toMap()));
+    m_audioQueue = queue;
+    m_audioQueueIndex = qBound(0, index, queue.size() - 1);
+    emit audioQueueChanged();
+    playQueueIndex(m_audioQueueIndex);
+}
+
+void JellyfinClient::playQueueIndex(int index)
+{
+    if (index < 0 || index >= m_audioQueue.size())
+        return;
+    const QVariantMap n = m_audioQueue.at(index).toMap();
+    m_audioQueueIndex = index;
+    emit audioQueueChanged();
+
+    const QString itemId = n.value(QStringLiteral("Id")).toString();
     if (itemId.isEmpty())
         return;
     if (audioActive() && m_audioItemId != itemId)
         reportStopped(m_audioItemId, m_audioMediaSourceId, m_audio->position() * 10000);
 
     m_audioItemId = itemId;
-    m_audioMediaSourceId = mediaSourceId;
-    m_audioTitle = title;
-    m_audioArtist = artist;
-    m_audioAlbumId = albumId;
-    m_audioStartTicks = positionTicks;
+    m_audioMediaSourceId = n.value(QStringLiteral("MediaSourceId")).toString();
+    m_audioTitle = n.value(QStringLiteral("Name")).toString();
+    m_audioArtist = n.value(QStringLiteral("ArtistText")).toString();
+    m_audioAlbumId = n.value(QStringLiteral("AlbumId")).toString();
+    m_audioStartTicks = 0;
     m_audioReported = false;
     emit audioMetaChanged();
 
-    m_audio->setMedia(QMediaContent(QUrl(audioUrl(itemId, mediaSourceId))));
+    m_audio->setMedia(QMediaContent(QUrl(audioUrl(itemId, m_audioMediaSourceId))));
     m_audio->play();
+}
+
+void JellyfinClient::playAudio(const QString &itemId, const QString &mediaSourceId,
+                               const QString &title, const QString &artist,
+                               const QString &albumId, qint64 positionTicks)
+{
+    if (itemId.isEmpty())
+        return;
+    QVariantMap raw;
+    raw.insert(QStringLiteral("Id"), itemId);
+    raw.insert(QStringLiteral("Name"), title);
+    raw.insert(QStringLiteral("Artists"), artist.split(QStringLiteral(", ")));
+    raw.insert(QStringLiteral("AlbumId"), albumId);
+    QVariantMap source;
+    source.insert(QStringLiteral("Id"), mediaSourceId);
+    raw.insert(QStringLiteral("MediaSources"), QVariantList() << source);
+    playAudioQueue(QVariantList() << raw, 0);
+    if (positionTicks > 0)
+        m_audioStartTicks = positionTicks;
+}
+
+void JellyfinClient::nextAudio()
+{
+    if (m_audioQueueIndex + 1 < m_audioQueue.size())
+        playQueueIndex(m_audioQueueIndex + 1);
+}
+
+void JellyfinClient::previousAudio()
+{
+    if (m_audioQueueIndex > 0)
+        playQueueIndex(m_audioQueueIndex - 1);
 }
 
 void JellyfinClient::toggleAudio()
@@ -159,8 +228,11 @@ void JellyfinClient::stopAudio()
     m_audioArtist.clear();
     m_audioAlbumId.clear();
     m_audioReported = false;
+    m_audioQueue.clear();
+    m_audioQueueIndex = -1;
     emit audioMetaChanged();
     emit audioStateChanged();
+    emit audioQueueChanged();
 }
 
 void JellyfinClient::seekAudio(qint64 positionMs)
@@ -182,6 +254,16 @@ void JellyfinClient::setTranscode(bool value)
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue(QStringLiteral("transcode"), m_transcode);
     emit transcodeChanged();
+}
+
+void JellyfinClient::setAutoAdvance(bool value)
+{
+    if (m_autoAdvance == value)
+        return;
+    m_autoAdvance = value;
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("autoAdvance"), m_autoAdvance);
+    emit autoAdvanceChanged();
 }
 
 void JellyfinClient::setBusy(bool value)

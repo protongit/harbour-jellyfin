@@ -92,6 +92,14 @@ Page {
                 spacing: Theme.paddingLarge
 
                 IconButton {
+                    visible: jf.audioQueueIndex > 0
+                    icon.source: "image://theme/icon-m-previous"
+                    icon.width: Theme.iconSizeMedium
+                    icon.height: Theme.iconSizeMedium
+                    onClicked: jf.previousAudio()
+                }
+
+                IconButton {
                     icon.source: "image://theme/icon-m-play"
                     icon.width: Theme.iconSizeMedium
                     icon.height: Theme.iconSizeMedium
@@ -105,6 +113,14 @@ Page {
                     icon.height: Theme.iconSizeMedium
                     visible: jf.audioState === 1
                     onClicked: jf.toggleAudio()
+                }
+
+                IconButton {
+                    visible: jf.audioQueueIndex >= 0 && jf.audioQueueIndex + 1 < jf.audioQueue.length
+                    icon.source: "image://theme/icon-m-next"
+                    icon.width: Theme.iconSizeMedium
+                    icon.height: Theme.iconSizeMedium
+                    onClicked: jf.nextAudio()
                 }
 
                 IconButton {

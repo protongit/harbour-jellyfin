@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
         QStringList files;
         files << QStringLiteral("harbour-jellyfin.qml")
               << QStringLiteral("cover/CoverPage.qml");
-        const QStringList dirs = { QStringLiteral("pages"), QStringLiteral("components") };
+        const QStringList dirs = { QStringLiteral("pages"), QStringLiteral("components"), QStringLiteral("playback") };
         for (const QString &dirName : dirs) {
             QDir dir(base + QLatin1Char('/') + dirName);
             const QStringList entries = dir.entryList(QStringList() << QStringLiteral("*.qml"), QDir::Files);
@@ -383,15 +383,20 @@ int main(int argc, char *argv[])
                     state->audioDone = true;
                     QTextStream(stdout) << "AUDIO playing pos=" << client.audioPosition()
                                         << " title=" << client.audioTitle() << "\n";
-                    client.toggleAudio();
-                    QTimer::singleShot(400, [&]() {
-                        const int paused = client.audioState();
-                        client.stopAudio();
-                        QTimer::singleShot(300, [&]() {
-                            QTextStream(stdout) << "AUDIO paused=" << paused
-                                                << " active_after_stop=" << client.audioActive() << "\n";
-                            QTextStream(stdout) << "UIDUMP PASSED\n";
-                            app->exit(0);
+                    client.nextAudio();
+                    QTimer::singleShot(2500, [&]() {
+                        QTextStream(stdout) << "AUDIO next title=" << client.audioTitle()
+                                            << " index=" << client.audioQueueIndex() << "\n";
+                        client.toggleAudio();
+                        QTimer::singleShot(400, [&]() {
+                            const int paused = client.audioState();
+                            client.stopAudio();
+                            QTimer::singleShot(300, [&, paused]() {
+                                QTextStream(stdout) << "AUDIO paused=" << paused
+                                                    << " active_after_stop=" << client.audioActive() << "\n";
+                                QTextStream(stdout) << "UIDUMP PASSED\n";
+                                app->exit(0);
+                            });
                         });
                     });
                 } else if (state->audioTicks > 15000) {

@@ -1,6 +1,7 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
 import "pages"
+import "playback"
 
 ApplicationWindow {
     id: app
@@ -36,19 +37,19 @@ ApplicationWindow {
         var current = pageStack.currentPage
         if (current && current.objectName === "player")
             return
-        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
-            itemId: "c541e7545e58b28cd4d0da7aac89d7e8",
-            mediaSourceId: "",
-            name: "Caminandes: Llama Drama",
-            autoStart: false,
-            loadMedia: false
-        })
+        Playback.playSingle("c541e7545e58b28cd4d0da7aac89d7e8", "",
+                            "Caminandes: Llama Drama", [], 0, false)
+        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"))
     }
 
-    // Headless audio check: known demo track through the global session.
+    // Headless audio check: two-track queue through the global session.
     function openAudioDemo() {
-        jf.playAudio("a794b7c125d436df8dc2d870ad7b7e1e", "", "Bend",
-                     "Binaerpilot", "f21ea9ece4e6e26ec26ebfb81b82ad78", 0)
+        jf.playAudioQueue([
+            { Id: "a794b7c125d436df8dc2d870ad7b7e1e", Name: "Bend",
+              Artists: ["Binaerpilot"], AlbumId: "f21ea9ece4e6e26ec26ebfb81b82ad78", MediaSources: [] },
+            { Id: "933e3a903b3ea327b4acfbeb46445b92", Name: "Thunderdays",
+              Artists: ["Binaerpilot"], AlbumId: "920673748d7c8a4aa03144614f1f947f", MediaSources: [] }
+        ], 0)
     }
 
     // Audio page capture: real playback (audio has no wayland subsurface).

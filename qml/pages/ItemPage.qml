@@ -1,6 +1,7 @@
 import QtQuick 2.2
 import Sailfish.Silica 1.0
 import "../components"
+import "../playback"
 
 Page {
     id: page
@@ -15,6 +16,8 @@ Page {
     property string childType: ""
     property bool loading: true
     property bool played: false
+    property var playQueue: []
+    property int playQueueIndex: -1
     property string errorText: ""
 
     function load() {
@@ -92,27 +95,26 @@ Page {
         if (pageStack.currentPage !== page)
             return
         var position = resume ? playbackPosition() : 0
+        var streams = (item.MediaSources && item.MediaSources.length > 0
+                       && item.MediaSources[0].MediaStreams) || []
         if ((item.Type || "") === "Audio") {
-            jf.playAudio(item.Id, mediaSourceId(), item.Name || "",
-                         (item.Artists || []).join(", "), item.AlbumId || item.Id, position)
+            jf.playAudioQueue([item], 0)
+            if (position > 0)
+                jf.seekAudio(position / 10000)
             pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
+        } else if ((item.Type || "") === "Episode" && playQueue.length > 1) {
+            Playback.playVideoQueue(playQueue, playQueueIndex, position)
+            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
         } else {
-            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), {
-                itemId: item.Id,
-                mediaSourceId: mediaSourceId(),
-                name: item.Name || "",
-                mediaStreams: (item.MediaSources && item.MediaSources.length > 0
-                               && item.MediaSources[0].MediaStreams) || [],
-                startPositionTicks: position
-            })
+            Playback.playSingle(item.Id, mediaSourceId(), item.Name || "", streams, position, true)
+            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
         }
     }
 
     function playAlbum() {
         for (var i = 0; i < children.length; ++i) {
             if (children[i].Type === "Audio") {
-                jf.playAudio(children[i].Id, mediaSourceId(children[i]), children[i].Name || "",
-                             (children[i].Artists || []).join(", "), item.Id, 0)
+                jf.playAudioQueue(children, i)
                 pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
                 return
             }
@@ -224,11 +226,16 @@ Page {
                            (child.ImageTags && child.ImageTags.Primary) || "")
     }
 
-    function openChild(child) {
+    function openChild(child, index) {
         if (child.Type === "Audio") {
-            jf.playAudio(child.Id, mediaSourceId(child), child.Name || "",
-                         (child.Artists || []).join(", "), child.AlbumId || item.Id, 0)
+            jf.playAudioQueue(children, index)
             pageStack.push(Qt.resolvedUrl("AudioPlayerPage.qml"))
+        } else if (child.Type === "Episode") {
+            pageStack.push(Qt.resolvedUrl("ItemPage.qml"), {
+                itemId: child.Id,
+                playQueue: children,
+                playQueueIndex: index
+            })
         } else {
             pageStack.push(Qt.resolvedUrl("ItemPage.qml"), { itemId: child.Id })
         }
@@ -425,7 +432,7 @@ Page {
                     showThumb: modelData.Type !== "Audio"
                     wideThumb: modelData.Type === "Episode"
                     thumbUrl: page.childThumbUrl(modelData)
-                    onRowClicked: page.openChild(modelData)
+                    onRowClicked: page.openChild(modelData, index)
                 }
             }
         }

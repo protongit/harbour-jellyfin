@@ -24,6 +24,10 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 - Background audio: the session lives in the backend, keeps playing across
   pages and while covered; the cover card shows the track and has a
   play/pause cover action.
+- Background video too: the cover shows the current video with progress
+  and play/pause + next/stop cover actions.
+- Play queues with next/previous episode or track (seasons, albums,
+  playlists) and configurable auto-advance at end of media.
 - One-tap "Retry with transcoding" when direct video playback fails.
 - Playback progress reported back to the server (resume points stay in sync).
 - Mark items watched / unwatched.
