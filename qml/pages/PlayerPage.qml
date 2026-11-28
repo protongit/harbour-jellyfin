@@ -16,9 +16,13 @@ Page {
     property bool reportedStart: false
     property bool didSeek: false
     property bool fullScreen: false
+    property bool autoStart: true
+    property bool loadMedia: true
     property string errorText: ""
 
     function formatTime(ms) {
+        if (!(ms > 0))
+            ms = 0
         var seconds = Math.floor(ms / 1000)
         var hours = Math.floor(seconds / 3600)
         var minutes = Math.floor((seconds % 3600) / 60)
@@ -46,6 +50,14 @@ Page {
             controlsTimer.restart()
     }
 
+    // grabWindow() returns null while the GStreamer video sink owns a
+    // wayland subsurface; release the pipeline for headless captures.
+    function settleForShot() {
+        mp.stop()
+        mp.source = ""
+        controlsVisible = true
+    }
+
     function stopAndReport() {
         if (reportedStart)
             jf.reportStopped(itemId, mediaSourceId, Math.round(mp.position) * 10000)
@@ -61,8 +73,8 @@ Page {
 
     MediaPlayer {
         id: mp
-        source: jf.videoUrl(page.itemId, page.mediaSourceId)
-        autoPlay: true
+        source: page.loadMedia ? jf.videoUrl(page.itemId, page.mediaSourceId) : ""
+        autoPlay: page.autoStart
 
         onStatusChanged: {
             if (status === MediaPlayer.Loaded && !page.didSeek && page.startPositionTicks > 0) {
@@ -167,19 +179,12 @@ Page {
             }
 
             Label {
-                width: parent.width - backButton.width - fullScreenButton.width - 2 * parent.spacing
+                width: parent.width - backButton.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.name
                 truncationMode: TruncationMode.Fade
                 font.pixelSize: Theme.fontSizeMedium
                 color: "white"
-            }
-
-            Button {
-                id: fullScreenButton
-                anchors.verticalCenter: parent.verticalCenter
-                text: page.fullScreen ? qsTr("Exit full screen") : qsTr("Full screen")
-                onClicked: page.toggleFullScreen()
             }
         }
     }
@@ -221,16 +226,29 @@ Page {
                 spacing: Theme.paddingLarge
 
                 IconButton {
+                    id: playButton
                     icon.source: mp.playbackState === MediaPlayer.PlayingState
                                  ? "image://theme/icon-m-pause" : "image://theme/icon-m-play"
                     onClicked: page.togglePlay()
                 }
 
                 Label {
+                    width: parent.width - playButton.width - fullScreenButton.width - 2 * parent.spacing
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.formatTime(mp.position) + " / " + page.formatTime(mp.duration)
                     color: "white"
                     font.pixelSize: Theme.fontSizeSmall
+                    truncationMode: TruncationMode.Fade
+                }
+
+                IconButton {
+                    id: fullScreenButton
+                    icon.source: Qt.resolvedUrl(page.fullScreen
+                                                ? "../images/fullscreen-exit.png"
+                                                : "../images/fullscreen-enter.png")
+                    icon.width: Theme.iconSizeMedium
+                    icon.height: Theme.iconSizeMedium
+                    onClicked: page.toggleFullScreen()
                 }
             }
         }

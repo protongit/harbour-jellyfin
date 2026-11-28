@@ -6,7 +6,9 @@ import "../components"
 Page {
     id: page
     objectName: "audioPlayer"
-    backgroundColor: Theme.backgroundColor
+    // Native Sailfish look: transparent so lipstick paints the ambience.
+    // Solid only for headless screenshot captures (solidBackground context prop).
+    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
     allowedOrientations: Orientation.All
 
     property string itemId: ""
@@ -20,6 +22,8 @@ Page {
     property string errorText: ""
 
     function formatTime(ms) {
+        if (!(ms > 0))
+            ms = 0
         var seconds = Math.floor(ms / 1000)
         var minutes = Math.floor(seconds / 60)
         var secs = seconds % 60

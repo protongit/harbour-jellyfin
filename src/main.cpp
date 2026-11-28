@@ -14,6 +14,7 @@ struct ScreenshotState
     bool libraryGrabbed = false;
     bool itemDone = false;
     bool playerDone = false;
+    bool shot3Done = false;
     int elapsed = 0;
 };
 
@@ -80,8 +81,10 @@ int main(int argc, char *argv[])
     bool qmlCheck = false;
     bool demo = false;
     bool uiDump = false;
+    bool playerOnly = false;
     QString screenshotPath;
     QString screenshot2Path;
+    QString screenshot3Path;
     for (int i = 1; i < argc; ++i) {
         const QString argument = QString::fromLocal8Bit(argv[i]);
         if (argument == QStringLiteral("--selftest")) {
@@ -103,6 +106,11 @@ int main(int argc, char *argv[])
             screenshotPath = argument.mid(QStringLiteral("--screenshot=").size());
         } else if (argument.startsWith(QStringLiteral("--screenshot2="))) {
             screenshot2Path = argument.mid(QStringLiteral("--screenshot2=").size());
+        } else if (argument.startsWith(QStringLiteral("--screenshot3="))) {
+            screenshot3Path = argument.mid(QStringLiteral("--screenshot3=").size());
+        } else if (argument.startsWith(QStringLiteral("--player-shot="))) {
+            screenshot3Path = argument.mid(QStringLiteral("--player-shot=").size());
+            playerOnly = true;
         }
     }
 
@@ -142,7 +150,7 @@ int main(int argc, char *argv[])
         return ok ? 0 : 1;
     }
 
-    const bool headless = !screenshotPath.isEmpty() || uiDump;
+    const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty();
 
     if (headless) {
         // --uidump only instantiates QML (no GL needed): minimal platform.
@@ -169,6 +177,10 @@ int main(int argc, char *argv[])
     JellyfinClient client;
     client.setEngine(view->engine());
     view->rootContext()->setContextProperty(QStringLiteral("jf"), &client);
+    // Pages stay transparent (lipstick ambience) except in screenshot mode,
+    // where a solid background keeps headless captures readable.
+    view->rootContext()->setContextProperty(QStringLiteral("solidBackground"),
+                                          !screenshotPath.isEmpty() || !screenshot3Path.isEmpty());
 
     view->setSource(SailfishApp::pathTo(QStringLiteral("qml/harbour-jellyfin.qml")));
     if (view->status() == QQuickView::Error) {
@@ -180,6 +192,11 @@ int main(int argc, char *argv[])
     if (headless) {
         view->resize(540, 960);
         if (!uiDump) {
+            // Keep the display on while capturing (mce, system bus).
+            client.setDisplayBlanking(true);
+            QObject::connect(app.data(), &QGuiApplication::aboutToQuit, [&client]() {
+                client.setDisplayBlanking(false);
+            });
             view->showFullScreen();
             view->requestActivate();
         }
@@ -195,10 +212,23 @@ int main(int argc, char *argv[])
         });
 
         QSharedPointer<ScreenshotState> state(new ScreenshotState);
+        if (playerOnly) {
+            state->stage = QStringLiteral("playerShot");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                // Let the root navigate to home first, then push the player.
+                QTimer::singleShot(600, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                });
+            });
+        }
         QTimer *poll = new QTimer(view.data());
         poll->setInterval(500);
         QObject::connect(poll, &QTimer::timeout, [&]() {
             state->elapsed += 500;
+            // SSH-launched windows get minimized by lipstick after a while;
+            // keep claiming focus so captures stay possible.
+            if (!uiDump)
+                view->requestActivate();
             if (state->elapsed > 45000) {
                 QTextStream(stderr) << "Headless timeout (stage " << state->stage << ")\n";
                 app->exit(1);
@@ -218,7 +248,7 @@ int main(int argc, char *argv[])
                             state->stage = QStringLiteral("library");
                     } else if (!state->homeGrabbed) {
                         state->homeGrabbed = true;
-                        QTimer::singleShot(2000, [&]() {
+                        QTimer::singleShot(1500, [&]() {
                             grabWithRetry(view.data(), screenshotPath, 3, [&](bool saved) {
                                 QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
                                                     << screenshotPath << "\n";
@@ -230,7 +260,9 @@ int main(int argc, char *argv[])
                                     app->exit(0);
                                     return;
                                 }
-                                QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
+                                QMetaObject::invokeMethod(view->rootObject(),
+                                                          screenshot3Path.isEmpty()
+                                                              ? "openFirstLibrary" : "openMoviesLibrary");
                                 state->stage = QStringLiteral("library");
                             });
                         });
@@ -249,11 +281,19 @@ int main(int argc, char *argv[])
                             state->stage = QStringLiteral("item");
                     } else if (!state->libraryGrabbed) {
                         state->libraryGrabbed = true;
-                        QTimer::singleShot(2500, [&]() {
+                        QTimer::singleShot(2000, [&]() {
                             grabWithRetry(view.data(), screenshot2Path, 3, [&](bool saved) {
                                 QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
                                                     << screenshot2Path << "\n";
-                                app->exit(saved ? 0 : 1);
+                                if (!saved) {
+                                    app->exit(1);
+                                    return;
+                                }
+                                if (screenshot3Path.isEmpty()) {
+                                    app->exit(0);
+                                    return;
+                                }
+                                state->stage = QStringLiteral("itemShot");
                             });
                         });
                     }
@@ -288,6 +328,44 @@ int main(int argc, char *argv[])
                                         << " exited=" << exited << "\n";
                     QTextStream(stdout) << "UIDUMP PASSED\n";
                     app->exit(0);
+                }
+            } else if (state->stage == QStringLiteral("itemShot")) {
+                QObject *page = findPage(view.data(), QStringLiteral("item"));
+                const QString name = page ? page->property("item").toMap().value(QStringLiteral("Name")).toString() : QString();
+                if (page && !page->property("loading").toBool() && !name.isEmpty()) {
+                    QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                    if (findPage(view.data(), QStringLiteral("player")))
+                        state->stage = QStringLiteral("playerShot");
+                }
+            } else if (state->stage == QStringLiteral("playerShot")) {
+                QObject *playerPage = findPage(view.data(), QStringLiteral("player"));
+                if (!playerPage) {
+                    // Retry: the push may land inside a page transition.
+                    if (client.ready())
+                        QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                } else if (!state->shot3Done && client.ready() && view->isExposed()) {
+                    state->shot3Done = true;
+                    QTextStream(stderr) << "SHOT: player page up\n";
+                    QTimer::singleShot(1500, [&]() {
+                        grabWithRetry(view.data(), screenshot3Path, 2, [&](bool saved) {
+                            if (saved) {
+                                QTextStream(stdout) << "Screenshot saved: " << screenshot3Path << "\n";
+                                app->exit(0);
+                                return;
+                            }
+                            // Video sink may own a subsurface: release it.
+                            QObject *page = findPage(view.data(), QStringLiteral("player"));
+                            if (page)
+                                QMetaObject::invokeMethod(page, "settleForShot");
+                            QTimer::singleShot(1200, [&]() {
+                                grabWithRetry(view.data(), screenshot3Path, 2, [&](bool saved2) {
+                                    QTextStream(stdout) << (saved2 ? "Screenshot saved: " : "Screenshot failed: ")
+                                                        << screenshot3Path << "\n";
+                                    app->exit(saved2 ? 0 : 1);
+                                });
+                            });
+                        });
+                    });
                 }
             }
         });

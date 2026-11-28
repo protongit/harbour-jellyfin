@@ -5,7 +5,9 @@ import "../components"
 Page {
     id: page
     objectName: "library"
-    backgroundColor: Theme.backgroundColor
+    // Native Sailfish look: transparent so lipstick paints the ambience.
+    // Solid only for headless screenshot captures (solidBackground context prop).
+    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
 
     property string parentId: ""
     property string title: ""

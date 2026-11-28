@@ -21,7 +21,21 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 - Playback progress reported back to the server (resume points stay in sync).
 - Mark items watched / unwatched.
 - Search across the whole catalogue.
-- Silica cover card, pull-down menus, dark theme.
+- Silica cover card, pull-down menus, native ambience background (solid
+  black while playing video).
+
+## Screenshots
+
+Pixel captures can be regenerated on an **unlocked** device (a locked or
+blanked display renders black frames):
+
+```bash
+harbour-jellyfin --demo --screenshot=home.png --screenshot2=library.png \
+    --screenshot3=player.png
+```
+
+The player capture opens the player without a media pipeline, because an
+active GStreamer video sink blocks `grabWindow()` on Wayland.
 
 ## Requirements
 
@@ -81,3 +95,10 @@ inside the sandbox). No analytics, no third-party services.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Other documents
+
+- [PRIVACY.md](PRIVACY.md) — what is stored and sent where.
+- [SECURITY.md](SECURITY.md) — reporting vulnerabilities.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — workflow and Qt 5.6/Silica constraints.
+- [docs/VERIFICATION.md](docs/VERIFICATION.md) — how each release is tested.

@@ -4,7 +4,9 @@ import Sailfish.Silica 1.0
 Page {
     id: page
     objectName: "login"
-    backgroundColor: Theme.backgroundColor
+    // Native Sailfish look: transparent so lipstick paints the ambience.
+    // Solid only for headless screenshot captures (solidBackground context prop).
+    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
     allowedOrientations: Orientation.All
 
     function doLogin() {

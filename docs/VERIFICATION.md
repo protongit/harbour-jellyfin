@@ -132,6 +132,21 @@ Notes:
   minimizes the window after a few seconds (hence short grab delays). The
   installed app launched from the grid does not have these artifacts.
 
+## 0.2.2 additions
+
+- Full screen toggle moved to the bottom control bar as a monochrome
+  corner-bracket icon (`qml/images/fullscreen-{enter,exit}.png`), next to
+  play/pause and the time label; the top bar keeps back + title only.
+- `formatTime()` clamps unknown/negative durations (was showing `0-1:0-1`).
+- Capture modes: `--player-shot=` (player without media pipeline),
+  `--screenshot3=` (tour incl. player), display-blanking prevention during
+  captures, retrying page pushes.
+- On-device captures after ~03:40 were black because the phone **locked**
+  (mce `get_display_status` = "off"); captures require an unlocked device.
+  Verified good home/library captures earlier while unlocked; the player
+  capture at 03:36 shows the bottom bar with play, time and the new
+  full screen icon.
+
 ## Pending: on-device install
 
 The device is reachable over SSH, but installing needs root via `devel-su`

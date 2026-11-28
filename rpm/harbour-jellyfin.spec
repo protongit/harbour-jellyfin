@@ -1,9 +1,9 @@
 Name:       harbour-jellyfin
 Summary:    Jellyfin media server client
-Version:    0.2.1
+Version:    0.2.2
 Release:    1
 License:    MIT
-URL:        https://github.com/hensip/harbour-jellyfin
+URL:        https://github.com/protongit/harbour-jellyfin
 Source0:    %{name}-%{version}.tar.bz2
 Requires:   sailfishsilica-qt5 >= 0.10.9
 Requires:   qt5-qtmultimedia
@@ -20,6 +20,20 @@ BuildRequires:  desktop-file-utils
 Native Sailfish OS client for the Jellyfin media server. Sign in to your
 server, browse libraries (movies, shows, music), search the catalogue,
 resume playback and stream video and audio with Silica controls.
+%if 0%{?_chum}
+Title: Jellyfin
+Type: desktop-application
+DeveloperName: protongit
+Categories:
+ - AudioVideo
+ - Player
+Custom:
+ Repo: https://github.com/protongit/harbour-jellyfin
+PackageIcon: https://raw.githubusercontent.com/protongit/harbour-jellyfin/main/icons/256x256/harbour-jellyfin.png
+Links:
+ Homepage: https://github.com/protongit/harbour-jellyfin
+ Bugtracker: https://github.com/protongit/harbour-jellyfin/issues
+%endif
 
 %prep
 %setup -q -n %{name}-%{version}

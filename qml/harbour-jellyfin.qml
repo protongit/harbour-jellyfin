@@ -24,6 +24,27 @@ ApplicationWindow {
             page.openFirstLibrary()
     }
 
+    function openMoviesLibrary() {
+        var page = pageStack.currentPage
+        if (page && page.objectName === "home")
+            page.openMoviesLibrary()
+    }
+
+    // Deterministic player capture: known demo movie, no media pipeline
+    // (an active GStreamer sink blocks grabWindow on wayland subsurfaces).
+    function openPlayerDemo() {
+        var current = pageStack.currentPage
+        if (current && current.objectName === "player")
+            return
+        pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
+            itemId: "c541e7545e58b28cd4d0da7aac89d7e8",
+            mediaSourceId: "",
+            name: "Caminandes: Llama Drama",
+            autoStart: false,
+            loadMedia: false
+        })
+    }
+
     Timer { id: startTimer; interval: 0; onTriggered: jf.restoreSession() }
     Timer { id: navTimer; interval: 0; onTriggered: app.navigate() }
 

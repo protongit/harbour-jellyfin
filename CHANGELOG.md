@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+- Restore the native Sailfish background: pages are transparent again so
+  lipstick paints the ambience wallpaper; only the video player keeps a
+  solid black background. Fixes the white flash during page transitions
+  introduced by the opaque backgrounds in 0.2.1.
+- Headless screenshot mode forces a solid background (`solidBackground`
+  context property) so captures stay readable without an ambience.
+
 ## 0.2.1
 
 - Fix: display blanking prevention now talks to mce on the **system** bus

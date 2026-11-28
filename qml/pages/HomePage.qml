@@ -5,7 +5,9 @@ import "../components"
 Page {
     id: page
     objectName: "home"
-    backgroundColor: Theme.backgroundColor
+    // Native Sailfish look: transparent so lipstick paints the ambience.
+    // Solid only for headless screenshot captures (solidBackground context prop).
+    backgroundColor: solidBackground ? Theme.backgroundColor : Theme.rgba(Theme.backgroundColor, 0)
 
     property var views: []
     property var resumeItems: []
@@ -49,6 +51,16 @@ Page {
     function openFirstLibrary() {
         if (views.length > 0)
             openLibrary(views[0])
+    }
+
+    function openMoviesLibrary() {
+        for (var i = 0; i < views.length; ++i) {
+            if (views[i].CollectionType === "movies") {
+                openLibrary(views[i])
+                return
+            }
+        }
+        openFirstLibrary()
     }
 
     function libraryGlyph(collectionType) {

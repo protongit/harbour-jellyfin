@@ -28,6 +28,8 @@ DISTFILES += \
     qml/pages/SettingsPage.qml \
     qml/components/PosterImage.qml \
     qml/components/ItemRow.qml \
+    qml/images/fullscreen-enter.png \
+    qml/images/fullscreen-exit.png \
     qml/cover/CoverPage.qml \
     harbour-jellyfin.desktop \
     rpm/harbour-jellyfin.spec \
