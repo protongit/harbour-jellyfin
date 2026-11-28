@@ -55,12 +55,13 @@ ApplicationWindow {
     }
 
     // Real playback check: start the demo movie and expose its state.
-    function openPlayTest(useStatic) {
+    function openPlayTest(useStatic, itemId, forceTranscode) {
         pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
-            itemId: "c541e7545e58b28cd4d0da7aac89d7e8",
-            name: "Caminandes: Llama Drama",
+            itemId: itemId && itemId.length > 0 ? itemId : "c541e7545e58b28cd4d0da7aac89d7e8",
+            name: "Play test",
             loadMedia: true,
-            forceStatic: useStatic === true
+            forceStatic: useStatic === true,
+            forceTranscodeOnce: forceTranscode === true
         })
     }
 
@@ -73,6 +74,7 @@ ApplicationWindow {
              + " vstatus=" + (p && p.mediaStatus !== undefined ? p.mediaStatus : -1)
              + " static=" + (p ? p.forceStatic : "?")
              + " err=" + (p ? p.errorText : "")
+             + " dbg=[" + (p ? p.debugInfo : "") + "]"
     }
 
     // Audio page capture: real playback (audio has no wayland subsurface).

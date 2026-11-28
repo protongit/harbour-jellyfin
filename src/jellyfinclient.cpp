@@ -21,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.5.1");
+const QString kClientVersion = QStringLiteral("0.6.0");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -552,6 +552,146 @@ QString JellyfinClient::videoUrl(const QString &itemId, const QString &mediaSour
     return url;
 }
 
+void JellyfinClient::setPlaybackContext(const QString &playSessionId, const QString &playMethod)
+{
+    m_playSessionId = playSessionId;
+    m_playMethod = playMethod.isEmpty() ? QStringLiteral("DirectPlay") : playMethod;
+}
+
+QString JellyfinClient::absoluteUrl(const QString &url) const
+{
+    if (url.isEmpty() || url.startsWith(QStringLiteral("http://"))
+            || url.startsWith(QStringLiteral("https://")))
+        return url;
+    return m_serverUrl + url;
+}
+
+void JellyfinClient::getPlaybackInfo(const QString &itemId, int audioStreamIndex,
+                                     int subtitleStreamIndex, qint64 startTimeTicks,
+                                     bool forceTranscode, const QJSValue &callback)
+{
+    QJSValue cb = callback;
+    requestPlaybackInfo(itemId, audioStreamIndex, subtitleStreamIndex, startTimeTicks,
+                        forceTranscode,
+                        [this, cb](const QString &error, const QVariantMap &out) {
+        callCallback(cb, error, out);
+    });
+}
+
+void JellyfinClient::requestPlaybackInfo(const QString &itemId, int audioStreamIndex,
+                                         int subtitleStreamIndex, qint64 startTimeTicks,
+                                         bool forceTranscode,
+                                         std::function<void(const QString &, const QVariantMap &)> done)
+{
+    // Device profile modelled on the Jellyfin Android client: direct play for
+    // MP4/H.264/AAC, HLS transcode otherwise (GStreamer hlsdemux on Sailfish).
+    QJsonObject videoDirect;
+    videoDirect.insert(QStringLiteral("Container"), QStringLiteral("mp4,m4v"));
+    videoDirect.insert(QStringLiteral("Type"), QStringLiteral("Video"));
+    videoDirect.insert(QStringLiteral("VideoCodec"), QStringLiteral("h264"));
+    videoDirect.insert(QStringLiteral("AudioCodec"), QStringLiteral("aac,mp3"));
+
+    QJsonObject audioMp3;
+    audioMp3.insert(QStringLiteral("Container"), QStringLiteral("mp3"));
+    audioMp3.insert(QStringLiteral("Type"), QStringLiteral("Audio"));
+    audioMp3.insert(QStringLiteral("AudioCodec"), QStringLiteral("mp3"));
+    QJsonObject audioAac;
+    audioAac.insert(QStringLiteral("Container"), QStringLiteral("aac"));
+    audioAac.insert(QStringLiteral("Type"), QStringLiteral("Audio"));
+    audioAac.insert(QStringLiteral("AudioCodec"), QStringLiteral("aac"));
+    QJsonObject audioFlac;
+    audioFlac.insert(QStringLiteral("Container"), QStringLiteral("flac"));
+    audioFlac.insert(QStringLiteral("Type"), QStringLiteral("Audio"));
+    audioFlac.insert(QStringLiteral("AudioCodec"), QStringLiteral("flac"));
+
+    QJsonObject hls;
+    hls.insert(QStringLiteral("Container"), QStringLiteral("ts"));
+    hls.insert(QStringLiteral("Type"), QStringLiteral("Video"));
+    hls.insert(QStringLiteral("VideoCodec"), QStringLiteral("h264"));
+    hls.insert(QStringLiteral("AudioCodec"), QStringLiteral("aac"));
+    hls.insert(QStringLiteral("Protocol"), QStringLiteral("hls"));
+    hls.insert(QStringLiteral("Context"), QStringLiteral("Streaming"));
+    hls.insert(QStringLiteral("MaxAudioChannels"), QStringLiteral("2"));
+    hls.insert(QStringLiteral("MinSegments"), 1);
+    hls.insert(QStringLiteral("BreakOnNonKeyFrames"), true);
+
+    QJsonObject httpMp4;
+    httpMp4.insert(QStringLiteral("Container"), QStringLiteral("mp4"));
+    httpMp4.insert(QStringLiteral("Type"), QStringLiteral("Video"));
+    httpMp4.insert(QStringLiteral("VideoCodec"), QStringLiteral("h264"));
+    httpMp4.insert(QStringLiteral("AudioCodec"), QStringLiteral("aac"));
+    httpMp4.insert(QStringLiteral("Protocol"), QStringLiteral("http"));
+    httpMp4.insert(QStringLiteral("Context"), QStringLiteral("Streaming"));
+    httpMp4.insert(QStringLiteral("MaxAudioChannels"), QStringLiteral("2"));
+
+    QJsonObject audioTranscode;
+    audioTranscode.insert(QStringLiteral("Container"), QStringLiteral("mp3"));
+    audioTranscode.insert(QStringLiteral("Type"), QStringLiteral("Audio"));
+    audioTranscode.insert(QStringLiteral("AudioCodec"), QStringLiteral("mp3"));
+    audioTranscode.insert(QStringLiteral("Protocol"), QStringLiteral("http"));
+    audioTranscode.insert(QStringLiteral("Context"), QStringLiteral("Streaming"));
+    audioTranscode.insert(QStringLiteral("MaxAudioChannels"), QStringLiteral("2"));
+
+    QJsonObject srt;
+    srt.insert(QStringLiteral("Format"), QStringLiteral("srt"));
+    srt.insert(QStringLiteral("Method"), QStringLiteral("External"));
+    QJsonObject vtt;
+    vtt.insert(QStringLiteral("Format"), QStringLiteral("vtt"));
+    vtt.insert(QStringLiteral("Method"), QStringLiteral("External"));
+
+    QJsonObject profile;
+    profile.insert(QStringLiteral("Name"), QStringLiteral("Sailfish OS"));
+    profile.insert(QStringLiteral("MaxStreamingBitrate"), 8000000);
+    profile.insert(QStringLiteral("MaxStaticBitrate"), 8000000);
+    profile.insert(QStringLiteral("MusicStreamingTranscodingBitrate"), 192000);
+    profile.insert(QStringLiteral("DirectPlayProfiles"),
+                   QJsonArray() << videoDirect << audioMp3 << audioAac << audioFlac);
+    profile.insert(QStringLiteral("TranscodingProfiles"),
+                   QJsonArray() << hls << httpMp4 << audioTranscode);
+    profile.insert(QStringLiteral("SubtitleProfiles"), QJsonArray() << srt << vtt);
+
+    QJsonObject body;
+    body.insert(QStringLiteral("DeviceProfile"), profile);
+    body.insert(QStringLiteral("EnableDirectPlay"), !forceTranscode);
+    body.insert(QStringLiteral("EnableDirectStream"), !forceTranscode);
+    body.insert(QStringLiteral("EnableTranscoding"), true);
+    body.insert(QStringLiteral("AllowVideoStreamCopy"), !forceTranscode);
+    body.insert(QStringLiteral("AllowAudioStreamCopy"), false);
+    body.insert(QStringLiteral("MaxStreamingBitrate"), 8000000);
+    if (startTimeTicks > 0)
+        body.insert(QStringLiteral("StartTimeTicks"), startTimeTicks);
+    if (audioStreamIndex >= 0)
+        body.insert(QStringLiteral("AudioStreamIndex"), audioStreamIndex);
+    Q_UNUSED(subtitleStreamIndex)
+
+    const QString path = QStringLiteral("/Items/%1/PlaybackInfo").arg(itemId);
+    requestJson(QStringLiteral("POST"), path, QVariantMap(),
+                QJsonDocument(body).toJson(QJsonDocument::Compact),
+                [done](const QString &error, const QVariant &data) {
+        QVariantMap out;
+        if (error.isEmpty()) {
+            const QVariantMap map = data.toMap();
+            out.insert(QStringLiteral("PlaySessionId"), map.value(QStringLiteral("PlaySessionId")));
+            const QVariantList sources = map.value(QStringLiteral("MediaSources")).toList();
+            if (!sources.isEmpty()) {
+                const QVariantMap ms = sources.first().toMap();
+                out.insert(QStringLiteral("MediaSourceId"), ms.value(QStringLiteral("Id")));
+                out.insert(QStringLiteral("SupportsDirectPlay"), ms.value(QStringLiteral("SupportsDirectPlay")));
+                out.insert(QStringLiteral("SupportsDirectStream"), ms.value(QStringLiteral("SupportsDirectStream")));
+                out.insert(QStringLiteral("SupportsTranscoding"), ms.value(QStringLiteral("SupportsTranscoding")));
+                out.insert(QStringLiteral("DirectStreamUrl"), ms.value(QStringLiteral("DirectStreamUrl")));
+                out.insert(QStringLiteral("TranscodingUrl"), ms.value(QStringLiteral("TranscodingUrl")));
+                out.insert(QStringLiteral("TranscodingSubProtocol"), ms.value(QStringLiteral("TranscodingSubProtocol")));
+                out.insert(QStringLiteral("MediaStreams"), ms.value(QStringLiteral("MediaStreams")));
+                out.insert(QStringLiteral("Container"), ms.value(QStringLiteral("Container")));
+                out.insert(QStringLiteral("RunTimeTicks"), ms.value(QStringLiteral("RunTimeTicks")));
+            }
+        }
+        if (done)
+            done(error, out);
+    });
+}
+
 void JellyfinClient::getText(const QString &path, const QJSValue &callback)
 {
     QJSValue cb = callback;
@@ -619,9 +759,11 @@ void JellyfinClient::report(const QString &path, const QString &itemId, const QS
     body.insert(QStringLiteral("ItemId"), itemId);
     if (!mediaSourceId.isEmpty())
         body.insert(QStringLiteral("MediaSourceId"), mediaSourceId);
+    if (!m_playSessionId.isEmpty())
+        body.insert(QStringLiteral("PlaySessionId"), m_playSessionId);
     body.insert(QStringLiteral("PositionTicks"), positionTicks);
     body.insert(QStringLiteral("IsPaused"), paused);
-    body.insert(QStringLiteral("PlayMethod"), m_transcode ? QStringLiteral("Transcode") : QStringLiteral("DirectPlay"));
+    body.insert(QStringLiteral("PlayMethod"), m_playMethod);
     body.insert(QStringLiteral("CanSeek"), true);
     requestJson(QStringLiteral("POST"), path, QVariantMap(),
                 QJsonDocument(body).toJson(QJsonDocument::Compact), nullptr);

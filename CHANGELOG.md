@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0
+
+- Playback now follows the Jellyfin Android client model: the app asks the
+  server with `POST /Items/{id}/PlaybackInfo` and a Sailfish DeviceProfile
+  (MP4/H.264/AAC direct play; HLS H.264/AAC transcode) and uses the
+  server-provided session id and URLs instead of hand-built streams.
+- HLS transcoding (GStreamer hlsdemux is present on Sailfish), with the
+  playback session reported before opening the stream (required for HLS
+  delivery).
+- Automatic fallback: if direct playback stalls or errors, the player
+  retries once through the transcoder without user intervention.
+- H.264 profile compatibility: High-profile transcodes are requested as
+  Main, which the MediaTek hardware decoder accepts reliably.
+- Longer, non-destructive start watchdog (20 s): it only hints; playback
+  starts as soon as the server produces the first segment, and the hint
+  clears when the position advances.
+- docs/AUDIT.md updated with the Android comparison and server findings.
+
 ## 0.5.1
 
 - Fix: videos did not play. The 0.5.0 global QML singleton had no access

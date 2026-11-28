@@ -9,7 +9,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
-int runSelfTest(const QString &serverUrl, const QString &username, const QString &password)
+int runSelfTest(const QString &serverUrl, const QString &username, const QString &password,
+                const QString &itemId)
 {
     QTextStream out(stdout);
     QTextStream err(stderr);
@@ -90,14 +91,38 @@ int runSelfTest(const QString &serverUrl, const QString &username, const QString
                     out << "  " << item.value(QStringLiteral("Name")).toString()
                         << " (" << item.value(QStringLiteral("ProductionYear")).toInt() << ")\n";
                 }
-                if (!items2.isEmpty()) {
-                    const QVariantMap first = items2.first().toMap();
-                    const QString id = first.value(QStringLiteral("Id")).toString();
+                if (!items2.isEmpty() || !itemId.isEmpty()) {
+                    const QVariantMap first = items2.isEmpty() ? QVariantMap() : items2.first().toMap();
+                    const QString id = itemId.isEmpty() ? first.value(QStringLiteral("Id")).toString() : itemId;
                     const QString tag = first.value(QStringLiteral("ImageTags")).toMap()
                                             .value(QStringLiteral("Primary")).toString();
                     out << "IMAGE " << client.imageUrl(id, QStringLiteral("Primary"), 320, tag) << "\n";
                     out << "VIDEO " << client.videoUrl(id, QString()) << "\n";
                     out << "AUDIO " << client.audioUrl(id, QString()) << "\n";
+
+                    // Same flow as the player: ask the server how to play.
+                    client.requestPlaybackInfo(id, -1, -1, 0, false,
+                                               [&](const QString &pbError, const QVariantMap &info) {
+                        if (!pbError.isEmpty()) {
+                            err << "PLAYBACKINFO FAILED: " << pbError << "\n";
+                            QCoreApplication::exit(1);
+                            return;
+                        }
+                        const QString relative = info.value(QStringLiteral("TranscodingUrl")).toString();
+                        out << "PLAYBACKINFO sid=" << info.value(QStringLiteral("PlaySessionId")).toString()
+                            << " directPlay=" << info.value(QStringLiteral("SupportsDirectPlay")).toBool()
+                            << " directStream=" << info.value(QStringLiteral("SupportsDirectStream")).toBool()
+                            << " transcoding=" << info.value(QStringLiteral("SupportsTranscoding")).toBool()
+                            << " method=" << (relative.isEmpty() || info.value(QStringLiteral("SupportsDirectPlay")).toBool()
+                                                ? QStringLiteral("DirectPlay") : QStringLiteral("HLS"))
+                            << "\n";
+                        if (!relative.isEmpty())
+                            out << "HLSURL " << client.absoluteUrl(relative).left(120) << "...\n";
+                        out << "SELFTEST PASSED\n";
+                        out.flush();
+                        QCoreApplication::exit(0);
+                    });
+                    return;
                 }
                 out << "SELFTEST PASSED\n";
                 out.flush();

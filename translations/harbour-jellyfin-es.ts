@@ -219,37 +219,37 @@
 <context>
     <name>PlayerPage</name>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="323"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="462"/>
         <source>The video is taking too long to start. The codec or format may not be supported by this device.</source>
         <translation>El vídeo tarda demasiado en empezar. Puede que este dispositivo no admita el códec o el formato.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="364"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="503"/>
         <source>If direct playback fails, enable forced transcoding in Settings.</source>
         <translation>Si la reproducción directa falla, activa la transcodificación forzada en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="376"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="515"/>
         <source>Retry with transcoding</source>
         <translation>Reintentar con transcodificación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="556"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="695"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="565"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="704"/>
         <source>Audio track</source>
         <translation>Pista de audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="577"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="716"/>
         <source>Subtitles</source>
         <translation>Subtítulos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="579"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="718"/>
         <source>Off</source>
         <translation>Desactivados</translation>
     </message>

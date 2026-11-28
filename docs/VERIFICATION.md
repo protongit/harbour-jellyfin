@@ -1,4 +1,4 @@
-# Verification (0.5.1)
+# Verification (0.6.0)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -215,6 +215,34 @@ UIDUMP PASSED
   hardware decoder needs the sailjail `Audio` binder rules, so video
   playback can only be fully validated with the installed app launched
   from the app grid.
+
+## 0.6.0: Android-style PlaybackInfo + HLS
+
+Client selftest against the demo server (aarch64 binary on the phone):
+
+```
+# MP4/H.264/AAC item
+PLAYBACKINFO sid=a2ef... directPlay=1 directStream=1 transcoding=1 method=DirectPlay
+# mpeg4/mp3 item (requires transcoding)
+PLAYBACKINFO sid=40cf... directPlay=0 directStream=0 transcoding=1 method=HLS
+HLSURL https://demo.jellyfin.org/stable/videos/788ae1cd.../master.m3u8?...
+```
+
+HLS playback on the device (fresh run, `--playtest-item`):
+
+```
+active=true state=1 pos=300 dur=721955 vstatus=4 method=Transcode hls=1
+active=true state=1 pos=737 dur=721955 vstatus=4 method=Transcode hls=1
+```
+
+Server-side validation of the HLS chain (curl): PlaybackInfo 200 →
+`/Sessions/Playing` 204 → master.m3u8 200 → media playlist with 241
+segments → first segment 200 (242 KB). The demo server was saturated while
+testing (first segment up to 32 s), which the player now tolerates with a
+20 s non-destructive hint and auto-clears it when the position advances.
+
+Full navigation/queue check on device: `UIDUMP PASSED` (including
+`AUDIO next title=Thunderdays index=1`).
 
 ## Pending: on-device install
 

@@ -14,6 +14,7 @@ Page {
     property var mediaStreams: []
     property real startPositionTicks: 0
     property real offsetTicks: startPositionTicks
+    property real mediaDurationTicks: 0
     property int audioStreamIndex: -1
     property int subtitleStreamIndex: -1
     property var subtitleCues: []
@@ -27,7 +28,15 @@ Page {
     property bool loadMedia: true
     property bool autoStart: true
     property bool forceStatic: false
-    property bool stallReported: false
+    property string playSessionId: ""
+    property string playingMethod: "DirectPlay"
+    property string sourceUrl: ""
+    property real pendingSeekMs: -1
+    property bool didPendingSeek: false
+    property bool retryTranscode: false
+    property bool fallbackDone: false
+    property bool forceTranscodeOnce: false
+    property string debugInfo: ""
     property int mediaStatus: mp.status
 
     function formatTime(ms) {
@@ -44,17 +53,17 @@ Page {
     }
 
     function positionMs() {
+        if (playingMethod === "DirectPlay")
+            return mp.position
         return mp.position + offsetTicks / 10000
     }
 
     function durationMs() {
+        if (mediaDurationTicks > 0)
+            return mediaDurationTicks / 10000
+        if (playingMethod === "DirectPlay")
+            return mp.duration
         return mp.duration > 0 ? mp.duration + offsetTicks / 10000 : 0
-    }
-
-    function streamUrl() {
-        if (forceStatic || jf.directPlay)
-            return jf.videoUrlStatic(itemId, mediaSourceId)
-        return jf.videoUrl(itemId, mediaSourceId, audioStreamIndex, Math.round(offsetTicks))
     }
 
     function hasNext() {
@@ -87,12 +96,11 @@ Page {
         subtitleCues = []
         subtitleText = ""
         offsetTicks = startTicks || 0
+        mediaDurationTicks = it.RunTimeTicks || 0
         errorText = ""
         reportedStart = false
         loadSubtitles()
-        mp.source = streamUrl()
-        mp.play()
-        publish()
+        preparePlayback(offsetTicks)
     }
 
     function next() {
@@ -105,22 +113,122 @@ Page {
             playEntry(queueIndex - 1, 0)
     }
 
-    function reloadSource() {
-        errorText = ""
-        mp.source = streamUrl()
-        mp.play()
+    // Ask the server how to play (PlaybackInfo), like the Android client:
+    // it returns the play session, method support and, for transcoding, a
+    // ready-made HLS URL. Then report the session and open the stream.
+    function preparePlayback(startTicks) {
+        if (!loadMedia || itemId === "")
+            return
+        if (!stallTimer.running && mp.position === 0)
+            stallTimer.restart()
+        if (forceStatic || jf.directPlay) {
+            applyDirect(startTicks)
+            return
+        }
+        var forceTranscode = jf.transcode || page.retryTranscode || page.forceTranscodeOnce
+                             || audioStreamIndex >= 0
+        page.debugInfo = "prepare ticks=" + Math.round(startTicks) + " force=" + forceTranscode
+        jf.getPlaybackInfo(itemId, audioStreamIndex, subtitleStreamIndex,
+                           Math.round(startTicks), forceTranscode, function(error, info) {
+            if (error) {
+                page.debugInfo += " pberr=" + error
+                page.errorText = error
+                applyDirect(startTicks)
+                return
+            }
+            page.applyPlaybackInfo(info, startTicks)
+        })
     }
 
-    // Server-side seek: remuxed/transcoded streams cannot be seeked client
-    // side, so restart the stream at the requested StartTimeTicks.
+    // Sailfish's hardware H.264 decoder (droidvdec) rejects High profile
+    // transcodes; ask the server for Main instead.
+    function compatibilityUrl(url) {
+        return url.replace("h264-profile=high", "h264-profile=main")
+    }
+
+    function applyDirect(startTicks) {
+        playingMethod = "DirectPlay"
+        playSessionId = ""
+        offsetTicks = 0
+        jf.setPlaybackContext("", playingMethod)
+        if (startTicks > 0) {
+            pendingSeekMs = Math.round(startTicks / 10000)
+            didPendingSeek = false
+        }
+        sourceUrl = jf.videoUrlStatic(itemId, mediaSourceId)
+        mp.play()
+        publish()
+    }
+
+    function applyPlaybackInfo(info, startTicks) {
+        if (info.MediaSourceId)
+            mediaSourceId = info.MediaSourceId
+        if (info.MediaStreams && info.MediaStreams.length > 0)
+            mediaStreams = info.MediaStreams
+        if (info.RunTimeTicks)
+            mediaDurationTicks = info.RunTimeTicks
+
+        playSessionId = info.PlaySessionId || ""
+        var method = "DirectPlay"
+        var url = ""
+
+        var wantTranscode = jf.transcode || page.retryTranscode || audioStreamIndex >= 0
+        if (wantTranscode && info.TranscodingUrl) {
+            method = "Transcode"
+            url = compatibilityUrl(jf.absoluteUrl(info.TranscodingUrl))
+        } else if (info.SupportsDirectPlay) {
+            method = "DirectPlay"
+            url = jf.videoUrlStatic(itemId, mediaSourceId)
+        } else if (info.DirectStreamUrl) {
+            method = "DirectStream"
+            url = jf.absoluteUrl(info.DirectStreamUrl)
+        } else if (info.TranscodingUrl) {
+            method = "Transcode"
+            url = compatibilityUrl(jf.absoluteUrl(info.TranscodingUrl))
+        } else {
+            method = "DirectStream"
+            url = jf.videoUrl(itemId, mediaSourceId, -1, Math.round(startTicks))
+        }
+
+        playingMethod = method
+        page.debugInfo += " method=" + method + " hls=" + (url.indexOf(".m3u8") >= 0 ? 1 : 0)
+        jf.setPlaybackContext(playSessionId, method)
+
+        if (method === "DirectPlay") {
+            offsetTicks = 0
+            if (startTicks > 0) {
+                pendingSeekMs = Math.round(startTicks / 10000)
+                didPendingSeek = false
+            }
+        } else {
+            offsetTicks = startTicks
+            // Report the session before the transcoder starts serving HLS.
+            jf.reportStart(itemId, mediaSourceId, Math.round(startTicks))
+            reportedStart = true
+        }
+
+        sourceUrl = url
+        mp.play()
+        publish()
+    }
+
+    function reloadSource() {
+        errorText = ""
+        var pos = positionMs()
+        reportedStart = false
+        preparePlayback(pos * 10000)
+    }
+
     function seekTo(ms) {
-        if (jf.directPlay || forceStatic) {
+        if (playingMethod === "DirectPlay") {
             mp.seek(Math.max(0, ms))
             controlsTimer.restart()
             return
         }
+        jf.reportStopped(itemId, mediaSourceId, Math.round(positionMs()) * 10000)
+        reportedStart = false
         offsetTicks = Math.max(0, ms) * 10000
-        reloadSource()
+        preparePlayback(offsetTicks)
         controlsTimer.restart()
     }
 
@@ -133,12 +241,15 @@ Page {
     }
 
     function stopAndReport() {
-        if (reportedStart)
+        if (reportedStart && typeof jf !== "undefined" && jf)
             jf.reportStopped(itemId, mediaSourceId, Math.round(positionMs()) * 10000)
         reportedStart = false
         mp.stop()
-        jf.setDisplayBlanking(false)
-        jf.updateVideoSession("", false, 0, 0, 0, false, false)
+        if (typeof jf !== "undefined" && jf) {
+            jf.setDisplayBlanking(false)
+            jf.setPlaybackContext("", "DirectPlay")
+            jf.updateVideoSession("", false, 0, 0, 0, false, false)
+        }
     }
 
     function toggleFullScreen() {
@@ -148,7 +259,6 @@ Page {
             controlsTimer.restart()
     }
 
-    // Publish state for the cover card.
     function publish() {
         var state = mp.playbackState === MediaPlayer.PlayingState ? 1
                   : (mp.playbackState === MediaPlayer.PausedState ? 2 : 0)
@@ -237,8 +347,10 @@ Page {
     }
 
     Component.onCompleted: {
-        if (loadMedia && itemId !== "")
+        if (loadMedia && itemId !== "") {
             loadSubtitles()
+            preparePlayback(offsetTicks)
+        }
         publish()
     }
 
@@ -262,17 +374,17 @@ Page {
 
     MediaPlayer {
         id: mp
-        source: page.loadMedia ? page.streamUrl() : ""
+        source: page.sourceUrl
         autoPlay: page.autoStart
 
         onPlaybackStateChanged: {
             if (playbackState === MediaPlayer.PlayingState) {
-                stallTimer.stop()
                 page.errorText = ""
                 jf.setDisplayBlanking(true)
                 if (!page.reportedStart && page.itemId !== "") {
                     page.reportedStart = true
-                    jf.reportStart(page.itemId, page.mediaSourceId, Math.round(page.positionMs()) * 10000)
+                    jf.reportStart(page.itemId, page.mediaSourceId,
+                                   Math.round(page.positionMs()) * 10000)
                 }
             } else {
                 jf.setDisplayBlanking(false)
@@ -281,13 +393,25 @@ Page {
         }
 
         onPositionChanged: {
+            if (position > 0) {
+                stallTimer.stop()
+                if (page.errorText.length > 0)
+                    page.errorText = ""
+            }
             page.updateSubtitle()
             page.publish()
         }
 
         onStatusChanged: {
+            if (status === MediaPlayer.Loaded && page.pendingSeekMs >= 0
+                    && !page.didPendingSeek) {
+                page.didPendingSeek = true
+                mp.seek(page.pendingSeekMs)
+                page.pendingSeekMs = -1
+            }
             if (status === MediaPlayer.EndOfMedia && page.reportedStart) {
-                jf.reportStopped(page.itemId, page.mediaSourceId, Math.round(page.durationMs()) * 10000)
+                jf.reportStopped(page.itemId, page.mediaSourceId,
+                                 Math.round(page.durationMs()) * 10000)
                 page.reportedStart = false
                 if (jf.autoAdvance && page.hasNext())
                     page.next()
@@ -295,6 +419,8 @@ Page {
         }
 
         onError: {
+            if (page.fallbackToTranscode())
+                return
             page.errorText = errorString
             jf.setDisplayBlanking(false)
             page.publish()
@@ -309,17 +435,30 @@ Page {
                                        Math.round(page.positionMs()) * 10000, false)
     }
 
-    // If the pipeline never leaves the loading state, surface it instead of
-    // spinning forever (codec or server problems).
+    // Like the Android client: if direct playback cannot start, retry once
+    // through the server transcoder (HLS) before showing an error.
+    function fallbackToTranscode() {
+        if (page.fallbackDone || page.playingMethod !== "DirectPlay")
+            return false
+        page.fallbackDone = true
+        page.retryTranscode = true
+        page.errorText = ""
+        page.debugInfo += " fallback"
+        var pos = mp.position > 0 ? mp.position : Math.round(page.startPositionTicks / 10000)
+        page.preparePlayback(pos * 10000)
+        return true
+    }
+
     Timer {
         id: stallTimer
-        interval: 12000
+        interval: 20000
         running: page.loadMedia && page.itemId !== "" && page.errorText === ""
                  && mp.playbackState !== MediaPlayer.StoppedState
         onTriggered: {
             if (mp.position === 0 && mp.status !== MediaPlayer.Buffered
                     && mp.status !== MediaPlayer.Loaded && page.errorText === "") {
-                page.stallReported = true
+                if (page.fallbackToTranscode())
+                    return
                 page.errorText = qsTr("The video is taking too long to start. The codec or format may not be supported by this device.")
             }
         }
@@ -468,7 +607,7 @@ Page {
                 minimumValue: 0
                 maximumValue: page.durationMs() > 0 ? page.durationMs() : 1
                 value: page.positionMs()
-                enabled: mp.duration > 0
+                enabled: page.durationMs() > 0
                 onReleased: {
                     page.seekTo(value)
                     value = Qt.binding(function() { return page.positionMs() })
@@ -586,12 +725,17 @@ Page {
         }
 
         onAccepted: {
+            var previousAudio = page.audioStreamIndex
             if (audioBox.currentIndex >= 0 && audioBox.currentIndex < audioTracks.length)
                 page.audioStreamIndex = audioTracks[audioBox.currentIndex].index
             page.subtitleStreamIndex = subBox.currentIndex > 0 && subBox.currentIndex - 1 < subTracks.length
                     ? subTracks[subBox.currentIndex - 1].index : -1
-            page.loadSubtitles()
-            page.reloadSource()
+            if (page.subtitleStreamIndex >= 0)
+                page.loadSubtitles()
+            else
+                page.subtitleText = ""
+            if (page.audioStreamIndex !== previousAudio)
+                page.reloadSource()
         }
     }
 }

@@ -97,6 +97,8 @@ int main(int argc, char *argv[])
     bool audioOnly = false;
     bool playTest = false;
     bool playTestStatic = false;
+    QString playTestItem;
+    bool playTestTranscode = false;
     QString screenshotPath;
     QString screenshot2Path;
     QString screenshot3Path;
@@ -110,8 +112,10 @@ int main(int argc, char *argv[])
             if (i + 1 < argc) url = QString::fromLocal8Bit(argv[i + 1]);
             if (i + 2 < argc) user = QString::fromLocal8Bit(argv[i + 2]);
             if (i + 3 < argc) pass = QString::fromLocal8Bit(argv[i + 3]);
+            QString item;
+            if (i + 4 < argc) item = QString::fromLocal8Bit(argv[i + 4]);
             QCoreApplication app(argc, argv);
-            return runSelfTest(url, user, pass);
+            return runSelfTest(url, user, pass, item);
         } else if (argument == QStringLiteral("--qmlcheck")) {
             qmlCheck = true;
         } else if (argument == QStringLiteral("--demo")) {
@@ -137,6 +141,12 @@ int main(int argc, char *argv[])
         } else if (argument == QStringLiteral("--playtest-static")) {
             playTest = true;
             playTestStatic = true;
+        } else if (argument.startsWith(QStringLiteral("--playtest-item="))) {
+            playTest = true;
+            playTestItem = argument.mid(QStringLiteral("--playtest-item=").size());
+        } else if (argument == QStringLiteral("--playtest-transcode")) {
+            playTest = true;
+            playTestTranscode = true;
         }
     }
 
@@ -268,7 +278,9 @@ int main(int argc, char *argv[])
             QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
                 QTimer::singleShot(800, [&]() {
                     QMetaObject::invokeMethod(view->rootObject(), "openPlayTest",
-                                              Q_ARG(QVariant, playTestStatic));
+                                              Q_ARG(QVariant, playTestStatic),
+                                              Q_ARG(QVariant, playTestItem),
+                                              Q_ARG(QVariant, playTestTranscode));
                 });
             });
         }
@@ -480,7 +492,7 @@ int main(int argc, char *argv[])
                     });
                 }
             } else if (state->stage == QStringLiteral("playTest")) {
-                if (state->elapsed % 2000 == 0 && state->elapsed <= 16000) {
+                if (state->elapsed % 2000 == 0 && state->elapsed <= 60000) {
                     QVariant status;
                     QMetaObject::invokeMethod(view->rootObject(), "playTestStatus",
                                               Q_RETURN_ARG(QVariant, status));
@@ -488,7 +500,7 @@ int main(int argc, char *argv[])
                                         << " vis=" << view->visibility()
                                         << " " << status.toString() << "\n";
                 }
-                if (state->elapsed >= 16000)
+                if (state->elapsed >= 60000)
                     app->exit(0);
             }
         });

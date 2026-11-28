@@ -12,10 +12,10 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 - "Continue watching" row with playback progress.
 - "Recently added" row with the latest items across all libraries.
 - Item details: overview, year, runtime, genres, watched state.
-- Video playback with seek bar, play/pause, resume position and display
-  blanking prevention; optional forced H.264/AAC transcoding for formats the
-  device cannot decode directly. Default playback remuxes to MP4 with AAC
-  audio so unsupported audio codecs do not result in silent video.
+- Video playback using the same negotiation as the Jellyfin Android client:
+  `PlaybackInfo` + DeviceProfile (MP4/H.264/AAC direct play, HLS H.264/AAC
+  transcode), server-side resume (`StartTimeTicks`), automatic fallback to
+  HLS if direct playback stalls, and an interactive stall watchdog.
 - Audio track and subtitle selection (SRT overlay) in the player.
 - Full screen video mode: landscape lock with all controls hidden; tap the
   video to bring the controls back.

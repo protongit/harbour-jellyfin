@@ -86,6 +86,11 @@ public:
     Q_INVOKABLE QString videoUrlStatic(const QString &itemId, const QString &mediaSourceId) const;
     Q_INVOKABLE QString audioUrl(const QString &itemId, const QString &mediaSourceId) const;
     Q_INVOKABLE void getText(const QString &path, const QJSValue &callback);
+    Q_INVOKABLE void getPlaybackInfo(const QString &itemId, int audioStreamIndex,
+                                     int subtitleStreamIndex, qint64 startTimeTicks,
+                                     bool forceTranscode, const QJSValue &callback);
+    Q_INVOKABLE void setPlaybackContext(const QString &playSessionId, const QString &playMethod);
+    Q_INVOKABLE QString absoluteUrl(const QString &url) const;
 
     Q_INVOKABLE void reportStart(const QString &itemId, const QString &mediaSourceId, qint64 positionTicks);
     Q_INVOKABLE void reportProgress(const QString &itemId, const QString &mediaSourceId, qint64 positionTicks, bool paused);
@@ -138,6 +143,10 @@ public:
     // C++-level request used by the selftest and by get().
     void requestJson(const QString &method, const QString &path, const QVariantMap &query,
                      const QByteArray &body, std::function<void(const QString &, const QVariant &)> done);
+    void requestPlaybackInfo(const QString &itemId, int audioStreamIndex,
+                             int subtitleStreamIndex, qint64 startTimeTicks,
+                             bool forceTranscode,
+                             std::function<void(const QString &, const QVariantMap &)> done);
 
 signals:
     void sessionChanged();
@@ -179,6 +188,8 @@ private:
     qint64 m_audioStartTicks = 0;
     bool m_audioReported = false;
     QString m_audioErrorText;
+    QString m_playSessionId;
+    QString m_playMethod = QStringLiteral("DirectPlay");
     QVariantList m_audioQueue;
     int m_audioQueueIndex = -1;
     QString m_videoTitle;

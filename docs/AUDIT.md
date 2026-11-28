@@ -53,6 +53,35 @@ signals handled by the player page while it is alive.
 - No offline downloads, no multi-server profiles, no playback speed,
   no subtitle styling.
 
+## 0.6.0: Android-style playback negotiation
+
+The Jellyfin Android client does not build stream URLs by itself; it calls
+`PlaybackInfo` with a DeviceProfile and lets the server choose DirectPlay /
+DirectStream / Transcode, returning the session id and (for transcoding) an
+HLS URL. The Sailfish client now does the same:
+
+- `DeviceProfile`: MP4/H.264/AAC direct play, HLS (TS, H.264/AAC) transcode,
+  external SRT/VTT subtitles.
+- Request: `EnableDirectPlay`, `EnableDirectStream`, `EnableTranscoding`,
+  `AllowVideoStreamCopy`, `StartTimeTicks` (resume), `AudioStreamIndex`.
+- `PlaySessionId` reported to `/Sessions/Playing` **before** opening the
+  stream; HLS sub-playlists and segments require that active session.
+- Fallback chain: DirectPlay → (stall/error) → HLS transcode.
+- Compatibility: `h264-profile=high` rewritten to `main` in transcoder URLs
+  for the MediaTek decoder; the demo server's High-profile stream stalled
+  while the Baseline transcode of another title played (`pos` advancing,
+  status `Buffered`).
+
+Measurements on the demo server while validating (curl):
+
+| Item | method | first segment |
+| ---- | ------ | ------------- |
+| mpeg4/mp3 title (transcode) | HLS | 7.8 s (under load) |
+| h264 title forced transcode | HLS | 32.5 s (server saturated) |
+
+Playlist and segments validate 200; the stall watchdog now tolerates slow
+transcoders instead of failing hard.
+
 ## Improvement backlog (ordered by value)
 
 1. Next-up countdown ("playing in 10s") using the existing auto-advance.

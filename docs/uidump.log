@@ -1,7 +1,7 @@
 QT[0]: Using Wayland-EGL
 library "libselinux.so" not found
 Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'
-[1533142.015887] (harbour-jellyfi) [MEMPROF] Memory instrumentation via debugfs enabled
+[1536839.617339] (harbour-jellyfi) [MEMPROF] Memory instrumentation via debugfs enabled
 QT[1]: QConnmanEngine: Unable to translate the bearer type of the unknown connection type: "bluetooth"
 QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
 QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/cover/CoverPage.qml:8: ReferenceError: Playback is not defined
@@ -14,17 +14,18 @@ UIDUMP home
   text: Stable Demo
   text: X
   text: Continue watching
-  count[QQuickListView]: 2
+  count[QQuickListView]: 0
   text: Recently added
-  count[QQuickListView]: 9
+  count[QQuickListView]: 0
   text: Libraries
   count[QQuickRepeater]: 4
-QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/components/PosterImage.qml:25:5: QML Image: Error transferring https://demo.jellyfin.org/stable/Items/9f4119bdf8257b3f75141745432d0171/Images/Primary?maxWidth=320&quality=90&api_key=3a5df03f7f914b88a192afe844d5e711 - server replied: Not found
+LIB-FAIL page=0x5d873efb40 count=0
 UIDUMP library
   count[SilicaGridView_QMLTYPE_93_QML_95]: 11
   text: Movies
   text: X
   text: Load more
+QT[1]: file:///home/defaultuser/jf-test/share/harbour-jellyfin/qml/components/PosterImage.qml:25:5: QML Image: Error transferring https://demo.jellyfin.org/stable/Items/9f4119bdf8257b3f75141745432d0171/Images/Primary?maxWidth=320&quality=90&api_key=1640bfe88434488b9e244302b0c0637e - server replied: Not found
 UIDUMP item
   text: The Boy in the Plastic Bubble
   text: X
@@ -53,12 +54,9 @@ UIDUMP item
 library "libandroidicu.so" needed or dlopened by "/usr/libexec/droid-hybris/system/lib64/libmedia.so" is not accessible for the namespace "(default)"
 FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
 QT[0]: GST_MESSAGE_STREAM_COLLECTION
-QT[0]: GST_MESSAGE_STREAM_COLLECTION
-AUDIO playing pos=57 title=Bend
+AUDIO playing pos=288 title=Bend
 AUDIO next title=Thunderdays index=1
 AUDIO paused=2 active_after_stop=0
 UIDUMP PASSED
-library "libcom.android.media.swcodec.apexcodecs.so" not found
-library "/system_ext/lib64/libmbrainSDK.so" not found
-[1533152.112539] (harbour-jellyfi) EGL: eglp_unload_callback <unknown>
-==>[WARN] EGLDisplay (0x5e432dd000) was not properly terminated by the application before unloading the driver.
+[1536849.948766] (harbour-jellyfi) EGL: eglp_unload_callback <unknown>
+==>[WARN] EGLDisplay (0x5d86f51360) was not properly terminated by the application before unloading the driver.
