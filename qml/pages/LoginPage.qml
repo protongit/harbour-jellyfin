@@ -4,6 +4,7 @@ import Sailfish.Silica 1.0
 Page {
     id: page
     objectName: "login"
+    backgroundColor: Theme.backgroundColor
     allowedOrientations: Orientation.All
 
     function doLogin() {

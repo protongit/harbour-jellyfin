@@ -5,6 +5,7 @@ import "../components"
 Page {
     id: page
     objectName: "search"
+    backgroundColor: Theme.backgroundColor
 
     property var results: []
     property bool searching: false

@@ -4,6 +4,7 @@ import Sailfish.Silica 1.0
 Page {
     id: page
     objectName: "settings"
+    backgroundColor: Theme.backgroundColor
 
     SilicaFlickable {
         anchors.fill: parent

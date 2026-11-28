@@ -5,6 +5,7 @@ import "../components"
 Page {
     id: page
     objectName: "library"
+    backgroundColor: Theme.backgroundColor
 
     property string parentId: ""
     property string title: ""

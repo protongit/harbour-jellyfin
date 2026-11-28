@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- Fix: display blanking prevention now talks to mce on the **system** bus
+  (it was silently failing on the session bus).
+- Pages use an opaque theme background (solid dark look, readable regardless
+  of ambience; black for the video player).
+- Screenshot mode: retry grabs and shorter delays (SSH-launched windows get
+  minimized by lipstick after a few seconds).
+
 ## 0.2.0
 
 - Home: new "Recently added" row (server-wide latest items, poster art).

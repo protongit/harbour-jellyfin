@@ -9,7 +9,7 @@ SDK build engine via `sfdk build-shell`. Live server: `https://demo.jellyfin.org
 
 ```
 $ sfdk -c target=SailfishOS-5.1.0.11-aarch64 build
-Wrote: .../RPMS/harbour-jellyfin-0.2.0-1.aarch64.rpm
+Wrote: .../RPMS/harbour-jellyfin-0.2.1-1.aarch64.rpm
 ```
 
 ## 2. QML check (every page/component compiled against Silica + QtMultimedia)
@@ -86,23 +86,63 @@ player page: `fullScreen` false→true→false and `allowedOrientations`
 ## 5. Harbour validation
 
 ```
-$ sfdk -c target=SailfishOS-5.1.0.11-aarch64 check -s harbour RPMS/harbour-jellyfin-0.2.0-1.aarch64.rpm
+$ sfdk -c target=SailfishOS-5.1.0.11-aarch64 check -s harbour RPMS/harbour-jellyfin-0.2.1-1.aarch64.rpm
 ...
-Validation succeeded: .../harbour-jellyfin-0.2.0-1.aarch64.rpm
+Validation succeeded: .../harbour-jellyfin-0.2.1-1.aarch64.rpm
 ```
 
 Sandboxing, RPATH, architecture and vendor checks: PASSED.
 
-## Pending: on-device install
+## On-device verification (Jolla Phone, Sailfish OS 5.2, aarch64)
 
-The test device (192.168.1.39) was powered off during this verification, so
-the RPM has not been installed on hardware yet. Once it is reachable:
+The binary and QML tree were copied to `~/jf-test/` (no root needed) and run
+over SSH against the live demo server:
 
-```bash
-scp RPMS/harbour-jellyfin-0.2.0-1.aarch64.rpm defaultuser@192.168.1.39:/home/defaultuser/
-ssh -t defaultuser@192.168.1.39 'devel-su pkcon install-local -y /home/defaultuser/harbour-jellyfin-0.2.0-1.aarch64.rpm'
+```
+$ ~/jf-test/bin/harbour-jellyfin --selftest https://demo.jellyfin.org/stable demo ""
+LOGIN OK user=demo server=Stable Demo version=12.4.0
+...
+SELFTEST PASSED
+
+$ ~/jf-test/bin/harbour-jellyfin --demo --uidump
+...
+FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
+UIDUMP PASSED
 ```
 
-Pixel screenshots (`--screenshot=...`) also require the device GL context;
-the SDK engine has no GL-capable headless platform (Qt 5.6 has no software
-scene graph backend).
+Real pixel captures (Wayland GL on the device), saved in `screenshots/`:
+
+- `screenshots/home.png` — home with Continue watching (progress bars),
+  **Recently added** row with real posters, and the library list.
+- `screenshots/library.png` — Shows library grid with poster art.
+
+```
+$ QT_QPA_PLATFORM=wayland ~/jf-test/bin/harbour-jellyfin --demo \
+    --screenshot=.../home.png --screenshot2=.../library.png
+Screenshot saved: .../home.png
+Screenshot saved: .../library.png
+```
+
+Notes:
+
+- mce lives on the **system** bus; `setDisplayBlanking()` was fixed accordingly
+  (verified with `dbus-send --system ... get_display_status` → `"on"`).
+- Windows launched over SSH without `invoker` are not managed like launcher
+  apps: lipstick paints a plain accent band where the status bar goes and
+  minimizes the window after a few seconds (hence short grab delays). The
+  installed app launched from the grid does not have these artifacts.
+
+## Pending: on-device install
+
+The device is reachable over SSH, but installing needs root via `devel-su`
+(developer-mode password), which only the user can type. `pkcon` as
+`defaultuser` fails with "Failed to obtain authentication" over SSH.
+The RPM is already copied to the device; run in your own terminal:
+
+```bash
+ssh -t defaultuser@192.168.1.39 \
+  'devel-su pkcon install-local -y /home/defaultuser/harbour-jellyfin-0.2.1-1.aarch64.rpm'
+```
+
+Then open **Jellyfin** from the app grid. After that, the launcher-managed
+window can be re-captured without the SSH artifacts.

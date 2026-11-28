@@ -5,6 +5,7 @@ import "../components"
 Page {
     id: page
     objectName: "item"
+    backgroundColor: Theme.backgroundColor
 
     property string itemId: ""
     property var item: ({})

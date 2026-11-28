@@ -5,6 +5,7 @@ import QtMultimedia 5.6
 Page {
     id: page
     objectName: "player"
+    backgroundColor: "black"
     allowedOrientations: fullScreen ? Orientation.Landscape : Orientation.All
 
     property string itemId: ""

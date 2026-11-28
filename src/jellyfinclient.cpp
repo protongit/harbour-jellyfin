@@ -19,7 +19,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.2.0");
+const QString kClientVersion = QStringLiteral("0.2.1");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -355,7 +355,7 @@ void JellyfinClient::setDisplayBlanking(bool prevent)
     QDBusInterface mce(QStringLiteral("com.nokia.mce"),
                        QStringLiteral("/com/nokia/mce/request"),
                        QStringLiteral("com.nokia.mce.request"),
-                       QDBusConnection::sessionBus(), this);
+                       QDBusConnection::systemBus(), this);
     mce.asyncCall(prevent ? QStringLiteral("req_display_blanking_pause")
                           : QStringLiteral("req_display_cancel_blanking_pause"));
 }

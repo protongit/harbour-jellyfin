@@ -5,6 +5,7 @@ import "../components"
 Page {
     id: page
     objectName: "home"
+    backgroundColor: Theme.backgroundColor
 
     property var views: []
     property var resumeItems: []

@@ -6,6 +6,7 @@ import "../components"
 Page {
     id: page
     objectName: "audioPlayer"
+    backgroundColor: Theme.backgroundColor
     allowedOrientations: Orientation.All
 
     property string itemId: ""

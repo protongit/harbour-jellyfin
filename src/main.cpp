@@ -23,6 +23,20 @@ QObject *findPage(QQuickView *view, const QString &objectName)
     return root ? root->findChild<QObject *>(objectName) : nullptr;
 }
 
+// grabWindow can return a null image mid-transition; retry a few times.
+void grabWithRetry(QQuickView *view, const QString &path, int attempts, std::function<void(bool)> done)
+{
+    const QImage image = view->grabWindow();
+    const bool saved = !image.isNull() && image.save(path);
+    if (saved || attempts <= 0) {
+        done(saved);
+        return;
+    }
+    QTimer::singleShot(2000, [view, path, attempts, done]() {
+        grabWithRetry(view, path, attempts - 1, done);
+    });
+}
+
 // Headless runtime evidence: print every text and view count of a page.
 void dumpTree(QObject *page, const QString &tag)
 {
@@ -204,21 +218,21 @@ int main(int argc, char *argv[])
                             state->stage = QStringLiteral("library");
                     } else if (!state->homeGrabbed) {
                         state->homeGrabbed = true;
-                        QTimer::singleShot(1500, [&]() {
-                            const QImage image = view->grabWindow();
-                            const bool saved = !image.isNull() && image.save(screenshotPath);
-                            QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
-                                                << screenshotPath << "\n";
-                            if (!saved) {
-                                app->exit(1);
-                                return;
-                            }
-                            if (screenshot2Path.isEmpty()) {
-                                app->exit(0);
-                                return;
-                            }
-                            QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
-                            state->stage = QStringLiteral("library");
+                        QTimer::singleShot(2000, [&]() {
+                            grabWithRetry(view.data(), screenshotPath, 3, [&](bool saved) {
+                                QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
+                                                    << screenshotPath << "\n";
+                                if (!saved) {
+                                    app->exit(1);
+                                    return;
+                                }
+                                if (screenshot2Path.isEmpty()) {
+                                    app->exit(0);
+                                    return;
+                                }
+                                QMetaObject::invokeMethod(view->rootObject(), "openFirstLibrary");
+                                state->stage = QStringLiteral("library");
+                            });
                         });
                     }
                 }
@@ -235,12 +249,12 @@ int main(int argc, char *argv[])
                             state->stage = QStringLiteral("item");
                     } else if (!state->libraryGrabbed) {
                         state->libraryGrabbed = true;
-                        QTimer::singleShot(2000, [&]() {
-                            const QImage image = view->grabWindow();
-                            const bool saved = !image.isNull() && image.save(screenshot2Path);
-                            QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
-                                                << screenshot2Path << "\n";
-                            app->exit(saved ? 0 : 1);
+                        QTimer::singleShot(2500, [&]() {
+                            grabWithRetry(view.data(), screenshot2Path, 3, [&](bool saved) {
+                                QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
+                                                    << screenshot2Path << "\n";
+                                app->exit(saved ? 0 : 1);
+                            });
                         });
                     }
                 }
