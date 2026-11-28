@@ -30,12 +30,24 @@ built with Qt 5.6 / QML and the Silica UI toolkit.
 
 ## Screenshots
 
-Pixel captures can be regenerated on an **unlocked** device (a locked or
-blanked display renders black frames):
+Taken on a Jolla Phone (Sailfish OS 5.2) against the public demo server:
+
+| Home | Library |
+| ---- | ------- |
+| ![Home](screenshots/home.png) | ![Library](screenshots/library.png) |
+
+| Video player | Audio (background session) |
+| ------------ | -------------------------- |
+| ![Player](screenshots/player.png) | ![Audio](screenshots/audio.png) |
+
+The full screen toggle is the corner-bracket icon at the bottom right of
+the player controls. Regenerate captures on an **unlocked** device (a locked
+or blanked display renders black frames):
 
 ```bash
 harbour-jellyfin --demo --screenshot=home.png --screenshot2=library.png \
     --screenshot3=player.png
+harbour-jellyfin --demo --audio-shot=audio.png
 ```
 
 The player capture opens the player without a media pipeline, because an

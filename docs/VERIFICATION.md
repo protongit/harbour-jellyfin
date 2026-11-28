@@ -166,9 +166,10 @@ UIDUMP PASSED
   `/Audio/{id}/stream.mp3?static=false&audioCodec=mp3&api_key=…` return 200
   (checked with curl) and play on device.
 - Harbour validation passes with the new `Audio` sailjail permission.
-- Pixel screenshots still pending: the phone re-locks within seconds
-  (mce `get_display_status` = "off" even right after `req_display_state_on`),
-  so captures need the user to keep it unlocked.
+- Pixel screenshots regenerated with the phone unlocked: `screenshots/`
+  home, library, player (full screen icon in the bottom bar) and audio
+  ("Now playing" with album art, real playback). `--audio-shot=` captures
+  the audio page in a fresh window (early grabs are the reliable ones).
 
 ## Pending: on-device install
 

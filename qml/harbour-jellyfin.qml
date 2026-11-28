@@ -51,6 +51,15 @@ ApplicationWindow {
                      "Binaerpilot", "f21ea9ece4e6e26ec26ebfb81b82ad78", 0)
     }
 
+    // Audio page capture: real playback (audio has no wayland subsurface).
+    function openAudioDemoShot() {
+        var current = pageStack.currentPage
+        if (current && current.objectName === "audioPlayer")
+            return
+        openAudioDemo()
+        pageStack.push(Qt.resolvedUrl("pages/AudioPlayerPage.qml"))
+    }
+
     Timer { id: startTimer; interval: 0; onTriggered: jf.restoreSession() }
     Timer { id: navTimer; interval: 0; onTriggered: app.navigate() }
 

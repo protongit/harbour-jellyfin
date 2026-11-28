@@ -16,6 +16,7 @@ struct ScreenshotState
     bool playerDone = false;
     bool shot3Done = false;
     bool audioDone = false;
+    bool audioShotDone = false;
     int audioTicks = 0;
     int elapsed = 0;
 };
@@ -35,7 +36,7 @@ void grabWithRetry(QQuickView *view, const QString &path, int attempts, std::fun
         done(saved);
         return;
     }
-    QTimer::singleShot(2000, [view, path, attempts, done]() {
+    QTimer::singleShot(1000, [view, path, attempts, done]() {
         grabWithRetry(view, path, attempts - 1, done);
     });
 }
@@ -91,9 +92,11 @@ int main(int argc, char *argv[])
     bool demo = false;
     bool uiDump = false;
     bool playerOnly = false;
+    bool audioOnly = false;
     QString screenshotPath;
     QString screenshot2Path;
     QString screenshot3Path;
+    QString screenshot4Path;
     for (int i = 1; i < argc; ++i) {
         const QString argument = QString::fromLocal8Bit(argv[i]);
         if (argument == QStringLiteral("--selftest")) {
@@ -120,6 +123,11 @@ int main(int argc, char *argv[])
         } else if (argument.startsWith(QStringLiteral("--player-shot="))) {
             screenshot3Path = argument.mid(QStringLiteral("--player-shot=").size());
             playerOnly = true;
+        } else if (argument.startsWith(QStringLiteral("--screenshot4="))) {
+            screenshot4Path = argument.mid(QStringLiteral("--screenshot4=").size());
+        } else if (argument.startsWith(QStringLiteral("--audio-shot="))) {
+            screenshot4Path = argument.mid(QStringLiteral("--audio-shot=").size());
+            audioOnly = true;
         }
     }
 
@@ -159,7 +167,8 @@ int main(int argc, char *argv[])
         return ok ? 0 : 1;
     }
 
-    const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty();
+    const bool headless = !screenshotPath.isEmpty() || uiDump || !screenshot3Path.isEmpty()
+                          || !screenshot4Path.isEmpty();
 
     if (headless) {
         // --uidump only instantiates QML (no GL needed): minimal platform.
@@ -189,7 +198,8 @@ int main(int argc, char *argv[])
     // Pages stay transparent (lipstick ambience) except in screenshot mode,
     // where a solid background keeps headless captures readable.
     view->rootContext()->setContextProperty(QStringLiteral("solidBackground"),
-                                          !screenshotPath.isEmpty() || !screenshot3Path.isEmpty());
+                                          !screenshotPath.isEmpty() || !screenshot3Path.isEmpty()
+                                          || !screenshot4Path.isEmpty());
 
     view->setSource(SailfishApp::pathTo(QStringLiteral("qml/harbour-jellyfin.qml")));
     if (view->status() == QQuickView::Error) {
@@ -227,6 +237,14 @@ int main(int argc, char *argv[])
                 // Let the root navigate to home first, then push the player.
                 QTimer::singleShot(600, [&]() {
                     QMetaObject::invokeMethod(view->rootObject(), "openPlayerDemo");
+                });
+            });
+        }
+        if (audioOnly) {
+            state->stage = QStringLiteral("audioShot");
+            QObject::connect(&client, &JellyfinClient::loginSucceeded, [&]() {
+                QTimer::singleShot(600, [&]() {
+                    QMetaObject::invokeMethod(view->rootObject(), "openAudioDemoShot");
                 });
             });
         }
@@ -392,11 +410,15 @@ int main(int argc, char *argv[])
                 } else if (!state->shot3Done && client.ready() && view->isExposed()) {
                     state->shot3Done = true;
                     QTextStream(stderr) << "SHOT: player page up\n";
-                    QTimer::singleShot(1500, [&]() {
-                        grabWithRetry(view.data(), screenshot3Path, 2, [&](bool saved) {
+                    QTimer::singleShot(2500, [&]() {
+                        grabWithRetry(view.data(), screenshot3Path, 4, [&](bool saved) {
                             if (saved) {
                                 QTextStream(stdout) << "Screenshot saved: " << screenshot3Path << "\n";
-                                app->exit(0);
+                                if (screenshot4Path.isEmpty()) {
+                                    app->exit(0);
+                                } else {
+                                    state->stage = QStringLiteral("audioShot");
+                                }
                                 return;
                             }
                             // Video sink may own a subsurface: release it.
@@ -404,12 +426,27 @@ int main(int argc, char *argv[])
                             if (page)
                                 QMetaObject::invokeMethod(page, "settleForShot");
                             QTimer::singleShot(1200, [&]() {
-                                grabWithRetry(view.data(), screenshot3Path, 2, [&](bool saved2) {
+                                grabWithRetry(view.data(), screenshot3Path, 4, [&](bool saved2) {
                                     QTextStream(stdout) << (saved2 ? "Screenshot saved: " : "Screenshot failed: ")
                                                         << screenshot3Path << "\n";
                                     app->exit(saved2 ? 0 : 1);
                                 });
                             });
+                        });
+                    });
+                }
+            } else if (state->stage == QStringLiteral("audioShot")) {
+                QObject *audioPage = findPage(view.data(), QStringLiteral("audioPlayer"));
+                if (!audioPage) {
+                    if (client.ready() && !stackBusy(view.data()))
+                        QMetaObject::invokeMethod(view->rootObject(), "openAudioDemoShot");
+                } else if (!state->audioShotDone) {
+                    state->audioShotDone = true;
+                    QTimer::singleShot(2500, [&]() {
+                        grabWithRetry(view.data(), screenshot4Path, 4, [&](bool saved) {
+                            QTextStream(stdout) << (saved ? "Screenshot saved: " : "Screenshot failed: ")
+                                                << screenshot4Path << "\n";
+                            app->exit(saved ? 0 : 1);
                         });
                     });
                 }
