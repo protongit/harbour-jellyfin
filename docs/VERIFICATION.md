@@ -1,4 +1,7 @@
-# Verification (0.2.0)
+# Verification (0.3.0)
+
+Published repository: <https://github.com/protongit/harbour-jellyfin>
+(public, branch `main`, tags `v0.1.0`…`v0.3.0`).
 
 All checks below were run against the real build products, not mocks.
 Target: `SailfishOS-5.1.0.11-aarch64` (and `i486` for headless runtime checks),
@@ -9,7 +12,7 @@ SDK build engine via `sfdk build-shell`. Live server: `https://demo.jellyfin.org
 
 ```
 $ sfdk -c target=SailfishOS-5.1.0.11-aarch64 build
-Wrote: .../RPMS/harbour-jellyfin-0.2.1-1.aarch64.rpm
+Wrote: .../RPMS/harbour-jellyfin-0.3.0-1.aarch64.rpm
 ```
 
 ## 2. QML check (every page/component compiled against Silica + QtMultimedia)
@@ -86,9 +89,9 @@ player page: `fullScreen` false→true→false and `allowedOrientations`
 ## 5. Harbour validation
 
 ```
-$ sfdk -c target=SailfishOS-5.1.0.11-aarch64 check -s harbour RPMS/harbour-jellyfin-0.2.1-1.aarch64.rpm
+$ sfdk -c target=SailfishOS-5.1.0.11-aarch64 check -s harbour RPMS/harbour-jellyfin-0.3.0-1.aarch64.rpm
 ...
-Validation succeeded: .../harbour-jellyfin-0.2.1-1.aarch64.rpm
+Validation succeeded: .../harbour-jellyfin-0.3.0-1.aarch64.rpm
 ```
 
 Sandboxing, RPATH, architecture and vendor checks: PASSED.
@@ -147,6 +150,26 @@ Notes:
   capture at 03:36 shows the bottom bar with play, time and the new
   full screen icon.
 
+## 0.3.0 additions (verified on device)
+
+```
+FULLSCREEN before=0 orient=15 after=1 orient=2 exited=0
+AUDIO playing pos=329 title=Bend
+AUDIO paused=… active_after_stop=0
+UIDUMP PASSED
+```
+
+- Global audio session really plays on the phone (GStreamer/pulseaudio),
+  pauses and stops; playback reporting fires (`/Sessions/Playing`).
+- Audio URL fix: `/Audio/universal` returns 401 with `api_key` query auth
+  (header-only endpoint); `/Audio/{id}/stream?static=true&api_key=…` and
+  `/Audio/{id}/stream.mp3?static=false&audioCodec=mp3&api_key=…` return 200
+  (checked with curl) and play on device.
+- Harbour validation passes with the new `Audio` sailjail permission.
+- Pixel screenshots still pending: the phone re-locks within seconds
+  (mce `get_display_status` = "off" even right after `req_display_state_on`),
+  so captures need the user to keep it unlocked.
+
 ## Pending: on-device install
 
 The device is reachable over SSH, but installing needs root via `devel-su`
@@ -156,7 +179,7 @@ The RPM is already copied to the device; run in your own terminal:
 
 ```bash
 ssh -t defaultuser@192.168.1.39 \
-  'devel-su pkcon install-local -y /home/defaultuser/harbour-jellyfin-0.2.1-1.aarch64.rpm'
+  'devel-su pkcon install-local -y /home/defaultuser/harbour-jellyfin-0.3.0-1.aarch64.rpm'
 ```
 
 Then open **Jellyfin** from the app grid. After that, the launcher-managed
