@@ -219,37 +219,37 @@
 <context>
     <name>PlayerPage</name>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="462"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="467"/>
         <source>The video is taking too long to start. The codec or format may not be supported by this device.</source>
         <translation>El vídeo tarda demasiado en empezar. Puede que este dispositivo no admita el códec o el formato.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="503"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="508"/>
         <source>If direct playback fails, enable forced transcoding in Settings.</source>
         <translation>Si la reproducción directa falla, activa la transcodificación forzada en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="515"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="520"/>
         <source>Retry with transcoding</source>
         <translation>Reintentar con transcodificación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="695"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="700"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="704"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="709"/>
         <source>Audio track</source>
         <translation>Pista de audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="716"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="721"/>
         <source>Subtitles</source>
         <translation>Subtítulos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerPage.qml" line="718"/>
+        <location filename="../qml/pages/PlayerPage.qml" line="723"/>
         <source>Off</source>
         <translation>Desactivados</translation>
     </message>
@@ -327,31 +327,41 @@
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="42"/>
+        <source>Always transcode (HLS)</source>
+        <translation>Transcodificar siempre (HLS)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="43"/>
+        <source>Skip direct playback and always let the server transcode to HLS. Enabled automatically if direct playback fails once on this device.</source>
+        <translation>Omite la reproducción directa y deja que el servidor transcodifique a HLS. Se activa automáticamente si la reproducción directa falla una vez en este dispositivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="49"/>
         <source>Auto-advance</source>
         <translation>Avance automático</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="43"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="50"/>
         <source>Automatically play the next episode or track when the current one ends.</source>
         <translation>Reproduce automáticamente el siguiente episodio o pista al terminar el actual.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="48"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="55"/>
         <source>Session</source>
         <translation>Sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="59"/>
         <source>Sign out</source>
         <translation>Cerrar sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="53"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="60"/>
         <source>Signing out</source>
         <translation>Cerrando sesión</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="59"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="66"/>
         <source>Jellyfin for Sailfish %1</source>
         <translation>Jellyfin para Sailfish %1</translation>
     </message>

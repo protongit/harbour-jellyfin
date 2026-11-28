@@ -125,8 +125,8 @@ Page {
             applyDirect(startTicks)
             return
         }
-        var forceTranscode = jf.transcode || page.retryTranscode || page.forceTranscodeOnce
-                             || audioStreamIndex >= 0
+        var forceTranscode = jf.transcode || jf.preferHls || page.retryTranscode
+                             || page.forceTranscodeOnce || audioStreamIndex >= 0
         page.debugInfo = "prepare ticks=" + Math.round(startTicks) + " force=" + forceTranscode
         jf.getPlaybackInfo(itemId, audioStreamIndex, subtitleStreamIndex,
                            Math.round(startTicks), forceTranscode, function(error, info) {
@@ -148,6 +148,7 @@ Page {
 
     function applyDirect(startTicks) {
         playingMethod = "DirectPlay"
+        stallTimer.interval = 8000
         playSessionId = ""
         offsetTicks = 0
         jf.setPlaybackContext("", playingMethod)
@@ -191,6 +192,7 @@ Page {
         }
 
         playingMethod = method
+        stallTimer.interval = method === "DirectPlay" ? 8000 : 20000
         page.debugInfo += " method=" + method + " hls=" + (url.indexOf(".m3u8") >= 0 ? 1 : 0)
         jf.setPlaybackContext(playSessionId, method)
 
@@ -442,6 +444,9 @@ Page {
             return false
         page.fallbackDone = true
         page.retryTranscode = true
+        // Remember for subsequent playback (the Android client also avoids
+        // repeating a method that failed on this device).
+        jf.preferHls = true
         page.errorText = ""
         page.debugInfo += " fallback"
         var pos = mp.position > 0 ? mp.position : Math.round(page.startPositionTicks / 10000)

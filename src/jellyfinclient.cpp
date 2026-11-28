@@ -21,7 +21,7 @@
 namespace {
 
 const QString kClientName = QStringLiteral("Jellyfin for Sailfish");
-const QString kClientVersion = QStringLiteral("0.6.0");
+const QString kClientVersion = QStringLiteral("0.6.1");
 
 // Sailjail whitelists the AppDataLocation directory, not Qt's default
 // ~/.config/<org>/<app>.conf, so always use an explicit path inside it.
@@ -49,6 +49,7 @@ JellyfinClient::JellyfinClient(QObject *parent)
     m_transcode = settings.value(QStringLiteral("transcode"), false).toBool();
     m_autoAdvance = settings.value(QStringLiteral("autoAdvance"), true).toBool();
     m_directPlay = settings.value(QStringLiteral("directPlay"), false).toBool();
+    m_preferHls = settings.value(QStringLiteral("preferHls"), false).toBool();
 
     m_audio->setNotifyInterval(1000);
     m_audioProgressTimer->setInterval(10000);
@@ -292,6 +293,16 @@ void JellyfinClient::setDirectPlay(bool value)
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue(QStringLiteral("directPlay"), m_directPlay);
     emit directPlayChanged();
+}
+
+void JellyfinClient::setPreferHls(bool value)
+{
+    if (m_preferHls == value)
+        return;
+    m_preferHls = value;
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("preferHls"), m_preferHls);
+    emit preferHlsChanged();
 }
 
 void JellyfinClient::setBusy(bool value)

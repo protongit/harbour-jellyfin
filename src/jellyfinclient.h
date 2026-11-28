@@ -27,6 +27,7 @@ class JellyfinClient : public QObject
     Q_PROPERTY(bool transcode READ transcode WRITE setTranscode NOTIFY transcodeChanged)
     Q_PROPERTY(bool autoAdvance READ autoAdvance WRITE setAutoAdvance NOTIFY autoAdvanceChanged)
     Q_PROPERTY(bool directPlay READ directPlay WRITE setDirectPlay NOTIFY directPlayChanged)
+    Q_PROPERTY(bool preferHls READ preferHls WRITE setPreferHls NOTIFY preferHlsChanged)
     Q_PROPERTY(QString version READ version CONSTANT)
 
     // Global audio session: keeps playing across pages and while covered.
@@ -67,6 +68,8 @@ public:
     void setAutoAdvance(bool value);
     bool directPlay() const { return m_directPlay; }
     void setDirectPlay(bool value);
+    bool preferHls() const { return m_preferHls; }
+    void setPreferHls(bool value);
     QString version() const;
 
     void setEngine(QJSEngine *engine) { m_engine = engine; }
@@ -155,6 +158,7 @@ signals:
     void transcodeChanged();
     void autoAdvanceChanged();
     void directPlayChanged();
+    void preferHlsChanged();
     void loginSucceeded();
     void loginFailed(const QString &message);
     void audioMetaChanged();
@@ -213,6 +217,7 @@ private:
     bool m_transcode = false;
     bool m_autoAdvance = true;
     bool m_directPlay = false;
+    bool m_preferHls = false;
 };
 
 #endif // JELLYFINCLIENT_H

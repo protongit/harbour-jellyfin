@@ -98,6 +98,9 @@ int main(int argc, char *argv[])
     bool playTest = false;
     bool playTestStatic = false;
     QString playTestItem;
+    QString playTestServer;
+    QString playTestUser;
+    QString playTestPass;
     bool playTestTranscode = false;
     QString screenshotPath;
     QString screenshot2Path;
@@ -147,6 +150,12 @@ int main(int argc, char *argv[])
         } else if (argument == QStringLiteral("--playtest-transcode")) {
             playTest = true;
             playTestTranscode = true;
+        } else if (argument.startsWith(QStringLiteral("--playtest-server="))) {
+            playTestServer = argument.mid(QStringLiteral("--playtest-server=").size());
+        } else if (argument.startsWith(QStringLiteral("--playtest-user="))) {
+            playTestUser = argument.mid(QStringLiteral("--playtest-user=").size());
+        } else if (argument.startsWith(QStringLiteral("--playtest-pass="))) {
+            playTestPass = argument.mid(QStringLiteral("--playtest-pass=").size());
         }
     }
 
@@ -245,8 +254,12 @@ int main(int argc, char *argv[])
             view->requestActivate();
         }
 
-        if (demo) {
-            QTimer::singleShot(800, [&client]() {
+        if (!playTestServer.isEmpty()) {
+            QTimer::singleShot(800, [&]() {
+                client.login(playTestServer, playTestUser, playTestPass);
+            });
+        } else if (demo) {
+            QTimer::singleShot(800, [&]() {
                 client.login(QStringLiteral("https://demo.jellyfin.org/stable"),
                              QStringLiteral("demo"), QString());
             });

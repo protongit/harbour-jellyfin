@@ -39,6 +39,13 @@ Page {
             }
 
             TextSwitch {
+                text: qsTr("Always transcode (HLS)")
+                description: qsTr("Skip direct playback and always let the server transcode to HLS. Enabled automatically if direct playback fails once on this device.")
+                checked: jf.preferHls
+                onClicked: jf.preferHls = checked
+            }
+
+            TextSwitch {
                 text: qsTr("Auto-advance")
                 description: qsTr("Automatically play the next episode or track when the current one ends.")
                 checked: jf.autoAdvance

@@ -1,4 +1,4 @@
-# Verification (0.6.0)
+# Verification (0.6.1)
 
 Published repository: <https://github.com/protongit/harbour-jellyfin>
 (public, branch `main`, tags `v0.1.0`…`v0.3.0`).
@@ -243,6 +243,32 @@ testing (first segment up to 32 s), which the player now tolerates with a
 
 Full navigation/queue check on device: `UIDUMP PASSED` (including
 `AUDIO next title=Thunderdays index=1`).
+
+## 0.6.1: sustained playback on a controlled server
+
+A local Jellyfin 10.10 container (host, unsaturated) with two generated
+clips was used to prove both playback paths on the phone:
+
+- `direct.mp4` (MP4/H.264/AAC, faststart) → DirectPlay:
+  ```
+  pos=1040 dur=30000 vstatus=6 method=DirectPlay
+  pos=2368 dur=30000 vstatus=6 method=DirectPlay
+  pos=6570 dur=30000 vstatus=6 method=DirectPlay
+  pos=12480 dur=30000 vstatus=6 method=DirectPlay
+  ```
+- `transcode.mkv` (MKV/MPEG-4/MP3) → HLS transcode:
+  ```
+  pos=1530 dur=30025 vstatus=4 method=Transcode hls=1
+  pos=4648 dur=30025 vstatus=6 method=Transcode hls=1
+  pos=10704 dur=30025 vstatus=6 method=Transcode hls=1
+  pos=18738 dur=30025 vstatus=6 method=Transcode hls=1
+  pos=26754 dur=30025 vstatus=6 method=Transcode hls=1
+  ```
+- Same client binary, same API/login, `--playtest-server=... --playtest-item=...`.
+
+Robustness added in 0.6.1: 8 s DirectPlay stall threshold, automatic
+transcode retry, persisted `preferHls` after the first fallback, and the
+"Always transcode (HLS)" setting.
 
 ## Pending: on-device install
 

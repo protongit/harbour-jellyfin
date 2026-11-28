@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1
+
+- DirectPlay stall detection is faster and remembers the failure: a direct
+  attempt that has not started after 8 s is retried via HLS, and the device
+  then prefers HLS for subsequent playback (`preferHls`, persisted).
+- New setting "Always transcode (HLS)" to force it manually or reset.
+- Verified on a local, unloaded Jellyfin server with purpose-made clips:
+  DirectPlay sustained 12.5 s and HLS transcode sustained 26.8 s of a 30 s
+  clip (`pos` advancing, status Buffered) — evidence in docs/VERIFICATION.md.
+
 ## 0.6.0
 
 - Playback now follows the Jellyfin Android client model: the app asks the
